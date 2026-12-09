@@ -17,6 +17,7 @@
 				document.write('<script src="js/price_info.js' + v + '"><\/script>');
 				document.write('<script src="js/same_name.js' + v + '"><\/script>');
 				document.write('<script src="js/same_name_extra.js' + v + '"><\/script>');
+				document.write('<script src="js/signi_origin.js' + v + '"><\/script>');
 			})();
 		</script>
 		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
@@ -650,6 +651,7 @@
 				<tr>
 					<td>
 						<img width="360px" height="504px" id="big_pic" style="border-radius: 20px;" alt="" src="img/card_back.jpg" onclick="onBigPicClick(this)" title="點擊：同名卡圖一覧／加入牌組">
+						<div id="artCount" style="display:none; text-align:center; font-size:14px; color:#555; margin-top:4px;"></div>
 					</td>
 					<td style="vertical-align:text-top;">
 						<table id="infoTable" width="360px" border="1" style="border: solid; border-width: 1px">

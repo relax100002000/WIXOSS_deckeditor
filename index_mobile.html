@@ -20,6 +20,7 @@
             document.write('<script src="js/price_info.js' + v + '"><\/script>');
             document.write('<script src="js/same_name.js' + v + '"><\/script>');
             document.write('<script src="js/same_name_extra.js' + v + '"><\/script>');
+            document.write('<script src="js/signi_origin.js' + v + '"><\/script>');
         })();
     </script>
     
@@ -616,7 +617,8 @@
             <button onclick="$('#cardinformation').css('visibility', 'hidden');" onmouseover="$('#cardinformation').css('visibility', 'hidden');" style="padding: 5px 12px;">✕</button>
         </div>
         <div style="flex: 1; overflow-y: auto;">
-            <img id="big_pic" src="img/card_back.jpg" onclick="onBigPicClick(this)" title="點擊：同名卡圖一覧／加入牌組" style="display:block; margin:0 auto 10px auto; max-height:280px;">
+            <img id="big_pic" src="img/card_back.jpg" onclick="onBigPicClick(this)" title="點擊：同名卡圖一覧／加入牌組" style="display:block; margin:0 auto 4px auto; max-height:280px;">
+            <div id="artCount" style="display:none; text-align:center; font-size:13px; color:#666; margin-bottom:8px;"></div>
             <table id="infoTable"></table>
         </div>
         <button class="primary" style="margin-top:10px; width:100%;" onclick="addDeck(document.getElementById('big_pic'));">Add to Deck</button>

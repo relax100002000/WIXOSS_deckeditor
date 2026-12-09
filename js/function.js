@@ -525,6 +525,43 @@ function onmouseShow(x, source)
 	}
 }
 
+// 預覽大圖下方：同名卡圖（異圖）總數；只有 1 張時隱藏
+function updateArtCount(baseId)
+{
+	var el = document.getElementById("artCount");
+	if(!el) return;
+	var n = 0;
+	try
+	{
+		for(var k = 0; k < cardData.length; k++)
+		{
+			if(cardData[k][ID] == baseId) { n = sameNameArts(cardData[k]).length; break; }
+		}
+	}
+	catch(e) { n = 0; }
+	if(n > 1)
+	{
+		el.textContent = "異圖共 " + n + " 張";
+		el.style.display = "";
+	}
+	else
+	{
+		el.textContent = "";
+		el.style.display = "none";
+	}
+}
+
+// 語源（SIGNI 限定）：資料取自 js/signi_origin.js → [原詞, 語源說明]，資訊表只顯示語源說明
+function getOriginRows(baseId, artId, name){
+	if(typeof SIGNI_ORIGIN === "undefined") return "";
+	var og = SIGNI_ORIGIN.byId[baseId] || SIGNI_ORIGIN.byId[artId] || SIGNI_ORIGIN.byName[name];
+	if(!og) return "";
+	var esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); };
+	var out = "";
+	if(og[1]) out += "<tr><td>語源</td><td>" + esc(og[1]) + "</td></tr>";
+	return out;
+}
+
 function showInfotable(data)
 {
 	// 同名卡圖：牌組裡選了其他卡圖時，略号／カード名連結／価格顯示該卡圖的卡號；註解仍以原卡號存取
@@ -1026,6 +1063,7 @@ function showInfotable(data)
 		str += "	</td>";
 		str += "</tr>";
 		str += getPriceRow(data[ID]);
+		str += getOriginRows(infoBaseId, data[ID], data[NAME]);
 
 		str += "<tr>";
 		str += "	<td>";
@@ -1215,6 +1253,7 @@ function showInfotable(data)
 	str += "</tr>";
 
 	$("#infoTable").html(str);
+	updateArtCount(infoBaseId);
 	commentEvent();
 }
 
