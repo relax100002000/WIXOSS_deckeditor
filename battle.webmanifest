@@ -1,0 +1,17 @@
+{
+  "name": "WIXOSS BATTLE（DIVA ひとり対戦）",
+  "short_name": "WXバトル",
+  "description": "WIXOSS DIVA 左右手對戰模擬器（WIXOSS_deckeditor）",
+  "lang": "ja",
+  "start_url": "./battle.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1f7",
+  "theme_color": "#111111",
+  "icons": [
+    {"src": "battle_icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "battle_icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "battle_icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

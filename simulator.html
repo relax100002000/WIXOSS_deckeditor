@@ -116,6 +116,24 @@ select,textarea,input{background:#0b2240;color:var(--txt);border:1px solid #3b7c
 #help{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:7000;display:none;align-items:center;justify-content:center}
 #help > div{background:#0a1a2e;border:1px solid #5fc3ff;border-radius:10px;padding:16px 22px;max-width:680px;line-height:1.7;user-select:text}
 #help h2{margin:0 0 8px;color:var(--accent);font-size:16px}
+#quickBox{position:fixed;top:44px;left:300px;z-index:3000;background:#0a1a2e;border:1px solid #3b7cc0;border-radius:6px;padding:10px 14px;display:none;width:360px;line-height:1.6}
+#dbBox{position:fixed;inset:0;z-index:5200;background:rgba(4,10,20,.97);display:none;flex-direction:column}
+#dbBox .dbhd{display:flex;gap:6px;align-items:center;padding:6px 10px;background:#0a1a2e;border-bottom:1px solid #1d3d63}
+#dbBox .dbbody{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+#dbBox .dbcol{display:flex;flex-direction:column;gap:6px;min-width:0;background:#0a1a2e;border:1px solid #1d3d63;border-radius:8px;padding:8px}
+#dbBox .dbfilter{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#dbBox .dbsec{font-weight:bold;color:#ffd75e}
+#dbBox .dbsec .ok{color:#7ddc8a}#dbBox .dbsec .ng,#dbBox .ng{color:#ff8a80}
+#dbBox .dbgrid{flex:1;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-height:60px}
+#dbBox .dbc{position:relative;width:80px;cursor:pointer;text-align:center}
+#dbBox .dbc img{width:80px;height:112px;object-fit:cover;border-radius:5px;display:block;background:#222}
+#dbBox .dbc span{display:block;font-size:10px;line-height:1.2;max-height:24px;overflow:hidden;color:var(--muted)}
+#dbBox .dbc:hover img{box-shadow:0 0 0 2px var(--accent)}
+#dbBox .dbn{position:absolute;right:2px;top:88px;background:#d9534f;color:#fff;border-radius:8px;padding:0 6px;font-size:12px}
+#dbBox .dbempty{color:var(--muted);padding:10px}
+#dbPv img{width:100%;max-width:260px;border-radius:10px;display:block;margin:0 auto 6px}
+#dbPv #pvText img{width:auto;height:16px;display:inline;margin:0;border-radius:0}
+#dbMsg{color:#ffd75e;transition:opacity .3s;opacity:0}
 #netBox{position:fixed;top:44px;right:10px;z-index:3000;background:#0a1a2e;border:1px solid #3b7cc0;border-radius:6px;padding:10px;display:none;width:330px;line-height:1.7}
 #netBox input{width:110px;text-transform:uppercase;font-size:14px;letter-spacing:2px;padding:2px 6px}
 #netCode{font-size:22px;font-weight:bold;letter-spacing:4px;color:#ffd75e;user-select:text}
@@ -130,6 +148,9 @@ kbd{background:#1d3d63;border-radius:3px;padding:0 5px;font-size:11px}
 	<span class="ptag p0">P1</span><select id="deckSelect0" style="max-width:190px"></select>
 	<span class="ptag p1">P2</span><select id="deckSelect1" style="max-width:190px"></select>
 	<button onclick="toggleCode()">貼上コード</button>
+	<button onclick="openDeckBuilder()" title="在模擬器內組 DIVA 牌組">🛠 組卡</button>
+	<button onclick="toggleQuick()" title="選兩副牌組，一鍵完成準備與開始">⚡ クイック対戦</button>
+	<label style="font-size:12px" title="本機對戰：交代時把ターンプレイヤー轉到下方，另一方的手札伏せる"><input type="checkbox" id="autoViewToggle" onchange="setAutoView(this.checked)"> 交代で視点切替</label>
 	<button onclick="prepareGame()" title="雙方：Lv0ルリグを裏向きで配置、シャッフルして5枚ドロー">① 準備</button>
 	<button onclick="startGame()" title="雙方：ライフクロス7枚、ルリグを表向きに">② ゲーム開始</button>
 	<button onclick="undo()" title="Ctrl+Z">↶ 元に戻す</button>
@@ -160,6 +181,48 @@ kbd{background:#1d3d63;border-radius:3px;padding:0 5px;font-size:11px}
 	<textarea id="codeText" placeholder="ldeck,WX24-D1-01,...&#10;pdeck&#10;adeck,...&#10;sdeck,..."></textarea>
 	<button onclick="loadFromText(0)">讀入 P1（下）</button> <button onclick="loadFromText(1)">讀入 P2（上）</button> <button onclick="toggleCode()">關閉</button>
 </div>
+<div id="quickBox">
+	<b style="color:var(--accent)">⚡ クイック対戦（本機・左右手）</b>
+	<div style="margin:8px 0 4px"><span class="ptag p0">P1</span> <select id="qsDeck0" style="max-width:260px"></select></div>
+	<div style="margin:4px 0"><span class="ptag p1">P2</span> <select id="qsDeck1" style="max-width:260px"></select></div>
+	<div style="margin:6px 0">先攻：<label><input type="radio" name="qsFirst" value="rand" checked> ランダム</label> <label><input type="radio" name="qsFirst" value="p1"> P1</label> <label><input type="radio" name="qsFirst" value="p2"> P2</label></div>
+	<div style="margin:6px 0"><label><input type="checkbox" id="qsMull"> 先調度（之後手動按 ② ゲーム開始）</label></div>
+	<div style="text-align:right"><button onclick="quickStart()" style="font-size:14px;padding:4px 14px">開始</button> <button onclick="toggleQuick(false)">關閉</button></div>
+</div>
+<div id="dbBox">
+	<div class="dbhd">
+		<b style="color:var(--accent);font-size:14px">🛠 組卡（DIVA）</b>
+		<select id="dbLoad" onchange="dbLoadSelected();this.value=''" style="max-width:240px"></select>
+		<input id="dbName" placeholder="牌組名稱" style="width:200px;padding:2px 6px;user-select:text" oninput="dbState.name=this.value">
+		<button onclick="dbSave()">💾 保存</button>
+		<button onclick="dbUse(0)">讀入 P1</button><button onclick="dbUse(1)">讀入 P2</button>
+		<button onclick="dbClear()">清空</button>
+		<span id="dbMsg"></span>
+		<span style="flex:1"></span>
+		<button onclick="closeDeckBuilder()">✕ 關閉</button>
+	</div>
+	<div class="dbbody">
+		<div class="dbcol" style="flex:1.25">
+			<div class="dbfilter">
+				<input id="dbKw" placeholder="卡名／卡號／效果（空白＝AND）" style="width:220px;padding:2px 6px;user-select:text" onkeydown="if(event.key==='Enter')dbSearch()">
+				<select id="dbType" onchange="dbSearch()"><option value="">種類：全部</option><option>ルリグ</option><option>アシストルリグ</option><option>アーツ</option><option>ピース</option><option>シグニ</option><option>スペル</option></select>
+				<select id="dbColor" onchange="dbSearch()"><option value="">色：全部</option><option>白</option><option>赤</option><option>青</option><option>緑</option><option>黒</option><option>無</option></select>
+				<select id="dbLv" onchange="dbSearch()"><option value="">Lv：全部</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+				<select id="dbLB" onchange="dbSearch()"><option value="">LB：全部</option><option value="1">LBあり</option><option value="0">LBなし</option></select>
+				<button onclick="dbSearch()">搜尋</button>
+			</div>
+			<div class="dbpager"><button onclick="dbChangePage(-1)">◀</button> <span id="dbPageInfo"></span> <button onclick="dbChangePage(1)">▶</button><span style="color:var(--muted);margin-left:8px">點擊加入牌組</span></div>
+			<div id="dbResults" class="dbgrid"></div>
+		</div>
+		<div class="dbcol" style="flex:1">
+			<div class="dbsec">ルリグデッキ <span id="dbLrigCnt"></span></div>
+			<div id="dbLrig" class="dbgrid" style="flex:none;max-height:300px"></div>
+			<div class="dbsec">メインデッキ <span id="dbMainCnt"></span><span style="color:var(--muted);font-weight:normal;margin-left:8px">點擊移除・右鍵 +1</span></div>
+			<div id="dbMain" class="dbgrid"></div>
+		</div>
+		<div class="dbcol" style="flex:none;width:300px"><div id="dbPv" style="overflow:auto;flex:1"><div style="color:var(--muted)">滑鼠移到卡片上顯示詳細資料</div></div></div>
+	</div>
+</div>
 <div id="main">
 	<div id="boardWrap"><div id="board"></div></div>
 	<div id="side">
@@ -183,6 +246,9 @@ kbd{background:#1d3d63;border-radius:3px;padding:0 5px;font-size:11px}
 	<b>盤面：</b>P1＝藍、P2＝紅，兩邊面對面（位置上下左右對調）。黃框＝目前回合玩家。本機時 P1 在下；連線時自己永遠在下。<br>
 	<b>連線時的先攻／後攻：</b>按①準備後，畫面上方出現準備面板：P1 選「先攻／後攻／ランダム」；雙方會自動進入調度（點選要換的手牌→確定，或「調度しない」）。雙方調度完成且決定先後攻後，自動擺好ライフクロス並公開ルリグ，不用再按②。<br>
 	<b>連線對戰：</b>按「🌐 連線對戰」→ 一方建立房間，把 6 碼代碼給對方，對方輸入後加入。之後所有操作即時同步（Ctrl+Z 會復原最後一個動作，不論是誰做的）。<br>
+	<b>🛠 組卡：</b>在模擬器內搜尋 DIVA 卡片組牌（點擊加入、牌組中點擊移除／右鍵＋1），可「保存」（和デッキエディタ共用牌組清單）或直接讀入 P1／P2；也能讀入構築済みデッキ改造。<br>
+	<b>⚡ クイック対戦：</b>選 P1／P2 的牌組（含構築済みデッキ）與先攻，按「開始」自動讀牌組、準備、設置ライフ並開始；勾「先調度」則停在調度，之後再按②。<br>
+	<b>交代で視点切替：</b>本機左右手時，ターンプレイヤー自動轉到下方，另一方的手札伏せる（調度中的玩家例外）。<br>
 	<b>讀牌組：</b>上方兩個選單分別給 P1／P2 選牌組編輯器（DIVA／ALLSTAR）存的牌組；也可「貼上コード」後選要讀入哪一方。<br>
 	<b>開局：</b>①準備（雙方 Lv0 裏向き＋洗牌＋5張）→ 面板「調度」：點選要換的手牌→確定（放到デッキ下、抽同樣張數、洗牌）→ ②ゲーム開始。先攻在右側面板「先攻／ターンプレイヤー」切換。<br>
 	<b>拖曳：</b>左鍵拖曳卡片到任何區域（包含對方的區域，例如奪取）；拖到已有卡的シグニゾーン或ルリグ上，會跳出選單：表向きで上に重ねる／表向きで下に置く／裏向きで下に置く；<kbd>Shift</kbd>＋拖曳＝整疊移動。<br>
@@ -391,21 +457,277 @@ function readStore(prefix){
 	return list.filter(function(n){ try { return n && localStorage.getItem(prefix + n) != null; } catch(e) { return false; } });
 }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+/* ============ 構築済みデッキ（取自 js/function.js 的預設牌組） ============ */
+var STRUCT_DECKS = [["ブルーアーカイブ", "ldeck,WX25-CD1-01,WX25-CD1-02,WX25-CD1-03,WX25-CD1-04\npdeck\nadeck,WX25-CD1-05,WX25-CD1-06,WX25-CD1-07,WX25-CD1-08,WX25-CD1-09,WX25-CD1-10\nsdeck,WX25-CD1-22,WX25-CD1-22,WX25-CD1-22,WX25-CD1-22,WX25-CD1-11,WX25-CD1-11,WX25-CD1-11,WX25-CD1-12,WX25-CD1-12,WX25-CD1-12,WX25-CD1-12,WX25-CD1-13,WX25-CD1-13,WX25-CD1-13,WX25-CD1-13,WX25-CD1-16,WX25-CD1-16,WX25-CD1-16,WX25-CD1-14,WX25-CD1-14,WX25-CD1-14,WX25-CD1-14,WX25-CD1-15,WX25-CD1-15,WX25-CD1-15,WX25-CD1-15,WX25-CD1-17,WX25-CD1-17,WX25-CD1-17,WX25-CD1-17,WX25-CD1-20,WX25-CD1-20,WX25-CD1-20,WX25-CD1-20,WX25-CD1-18,WX25-CD1-18,WX25-CD1-19,WX25-CD1-19,WX25-CD1-21,WX25-CD1-21"], ["BLACK ALT DESIRE", "ldeck,WX24-D5-01,WX24-D5-02,WX24-D5-03,WX24-D5-04\npdeck\nadeck,WX24-D5-05,WX24-D5-06,WX24-D5-07,WX24-D5-08,WX24-D5-09,WX24-D5-10\nsdeck,WX24-D5-26,WX24-D5-26,WX24-D5-26,WX24-D5-26,WX24-D5-14,WX24-D5-14,WX24-D5-14,WX24-D5-11,WX24-D5-11,WX24-D5-11,WX24-D5-11,WX24-D5-12,WX24-D5-12,WX24-D5-13,WX24-D5-17,WX24-D5-17,WX24-D5-18,WX24-D5-18,WX24-D5-15,WX24-D5-15,WX24-D5-15,WX24-D5-15,WX24-D5-16,WX24-D5-16,WX24-D5-20,WX24-D5-20,WX24-D5-20,WX24-D5-20,WX24-D5-22,WX24-D5-19,WX24-D5-19,WX24-D5-19,WX24-D5-19,WX24-D5-21,WX24-D5-23,WX24-D5-24,WX24-D5-25,WX24-D5-25,WX24-D5-25,WX24-D5-25"], ["GREEN ALT WANNA", "ldeck,WX24-D4-01,WX24-D4-02,WX24-D4-03,WX24-D4-04\npdeck\nadeck,WX24-D4-05,WX24-D4-06,WX24-D4-07,WX24-D4-08,WX24-D4-09,WX24-D4-10\nsdeck,WX24-D4-26,WX24-D4-26,WX24-D4-26,WX24-D4-26,WX24-D4-12,WX24-D4-12,WX24-D4-11,WX24-D4-11,WX24-D4-11,WX24-D4-11,WX24-D4-13,WX24-D4-13,WX24-D4-14,WX24-D4-14,WX24-D4-16,WX24-D4-16,WX24-D4-17,WX24-D4-17,WX24-D4-15,WX24-D4-15,WX24-D4-15,WX24-D4-15,WX24-D4-18,WX24-D4-18,WX24-D4-20,WX24-D4-20,WX24-D4-20,WX24-D4-20,WX24-D4-21,WX24-D4-23,WX24-D4-19,WX24-D4-19,WX24-D4-19,WX24-D4-19,WX24-D4-22,WX24-D4-24,WX24-D4-25,WX24-D4-25,WX24-D4-25,WX24-D4-25"], ["BLUE ALT APPLI", "ldeck,WX24-D3-01,WX24-D3-02,WX24-D3-03,WX24-D3-04\npdeck\nadeck,WX24-D3-05,WX24-D3-06,WX24-D3-07,WX24-D3-08,WX24-D3-09,WX24-D3-10\nsdeck,WX24-D3-26,WX24-D3-26,WX24-D3-26,WX24-D3-26,WX24-D3-13,WX24-D3-13,WX24-D3-11,WX24-D3-11,WX24-D3-11,WX24-D3-11,WX24-D3-12,WX24-D3-12,WX24-D3-14,WX24-D3-14,WX24-D3-16,WX24-D3-16,WX24-D3-18,WX24-D3-18,WX24-D3-15,WX24-D3-15,WX24-D3-15,WX24-D3-15,WX24-D3-17,WX24-D3-17,WX24-D3-24,WX24-D3-20,WX24-D3-20,WX24-D3-20,WX24-D3-20,WX24-D3-21,WX24-D3-22,WX24-D3-19,WX24-D3-19,WX24-D3-19,WX24-D3-19,WX24-D3-23,WX24-D3-25,WX24-D3-25,WX24-D3-25,WX24-D3-25"], ["RED ALT AMBITION", "ldeck,WX24-D2-01,WX24-D2-02,WX24-D2-03,WX24-D2-04\npdeck\nadeck,WX24-D2-05,WX24-D2-06,WX24-D2-07,WX24-D2-08,WX24-D2-09,WX24-D2-10\nsdeck,WX24-D2-26,WX24-D2-26,WX24-D2-26,WX24-D2-26,WX24-D2-12,WX24-D2-12,WX24-D2-11,WX24-D2-11,WX24-D2-11,WX24-D2-11,WX24-D2-13,WX24-D2-13,WX24-D2-14,WX24-D2-14,WX24-D2-16,WX24-D2-16,WX24-D2-18,WX24-D2-18,WX24-D2-15,WX24-D2-15,WX24-D2-15,WX24-D2-15,WX24-D2-17,WX24-D2-17,WX24-D2-21,WX24-D2-20,WX24-D2-20,WX24-D2-20,WX24-D2-20,WX24-D2-22,WX24-D2-23,WX24-D2-19,WX24-D2-19,WX24-D2-19,WX24-D2-19,WX24-D2-24,WX24-D2-25,WX24-D2-25,WX24-D2-25,WX24-D2-25"], ["WHITE ALT HOPE", "ldeck,WX24-D1-01,WX24-D1-02,WX24-D1-03,WX24-D1-04\npdeck\nadeck,WX24-D1-05,WX24-D1-06,WX24-D1-07,WX24-D1-08,WX24-D1-09,WX24-D1-10\nsdeck,WX24-D1-26,WX24-D1-26,WX24-D1-26,WX24-D1-26,WX24-D1-12,WX24-D1-11,WX24-D1-11,WX24-D1-11,WX24-D1-11,WX24-D1-13,WX24-D1-13,WX24-D1-14,WX24-D1-14,WX24-D1-14,WX24-D1-16,WX24-D1-16,WX24-D1-17,WX24-D1-17,WX24-D1-15,WX24-D1-15,WX24-D1-15,WX24-D1-15,WX24-D1-18,WX24-D1-18,WX24-D1-20,WX24-D1-20,WX24-D1-20,WX24-D1-20,WX24-D1-21,WX24-D1-23,WX24-D1-24,WX24-D1-19,WX24-D1-19,WX24-D1-19,WX24-D1-19,WX24-D1-22,WX24-D1-25,WX24-D1-25,WX24-D1-25,WX24-D1-25"], ["DOUBLE HEROINES -ヒラナ-", "ldeck,WXDi-D09-H01,WXDi-D09-H02,WXDi-D09-H03,WXDi-D09-H04,WXDi-D09-H05,WXDi-D09-H06,WXDi-D09-H07,WXDi-D09-H08,WXDi-D09-H09,WXDi-D09-H10\npdeck,WXDi-D09-H11,WXDi-D09-H12\nadeck\nsdeck,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H25,WXDi-D09-H25,WXDi-D09-H20,WXDi-D09-H20,WXDi-D09-H21,WXDi-D09-H21,WXDi-D09-H24,WXDi-D09-H24,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H23,WXDi-D09-H23,WXDi-D09-H15,WXDi-D09-H15,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H27,WXDi-D09-H27,WXDi-D09-H14,WXDi-D09-H13,WXDi-D09-H13,WXDi-D09-H16,WXDi-D09-H16,WXDi-D09-H17,WXDi-D09-H17,WXDi-D09-H18,WXDi-D09-H29,WXDi-D09-H29"], ["DOUBLE HEROINES -ピルルク-", "ldeck,WXDi-D09-P01,WXDi-D09-P02,WXDi-D09-P03,WXDi-D09-P04,WXDi-D09-P05,WXDi-D09-P06,WXDi-D09-P07,WXDi-D09-P08,WXDi-D09-P09,WXDi-D09-P10\npdeck,WXDi-D09-P11,WXDi-D09-P12\nadeck\nsdeck,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P20,WXDi-D09-P20,WXDi-D09-P13,WXDi-D09-P14,WXDi-D09-P14,WXDi-D09-P15,WXDi-D09-P15,WXDi-D09-P17,WXDi-D09-P16,WXDi-D09-P16,WXDi-D09-P18,WXDi-D09-P18,WXDi-D09-P25,WXDi-D09-P25,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P26,WXDi-D09-P26"], ["WHITE HOPE", "ldeck,WXDi-D08-001,WXDi-D08-002,WXDi-D08-003,WXDi-D08-004,WXDi-D08-005,WXDi-D08-006,WXDi-D08-007,WXDi-D08-008,WXDi-D08-009,WXDi-D08-010\npdeck,WXDi-D08-011,WXDi-D08-012\nadeck\nsdeck,WXDi-D08-021,WXDi-D08-021,WXDi-D08-021,WXDi-D08-021,WXDi-D08-014,WXDi-D08-014,WXDi-D08-014,WXDi-D08-014,WXDi-D08-013,WXDi-D08-013,WXDi-D08-013,WXDi-D08-013,WXDi-D08-015,WXDi-D08-015,WXDi-D08-015,WXDi-D08-015,WXDi-D08-017,WXDi-D08-017,WXDi-D08-017,WXDi-D08-017,WXDi-D08-016,WXDi-D08-016,WXDi-D08-016,WXDi-D08-016,WXDi-D08-023,WXDi-D08-018,WXDi-D08-018,WXDi-D08-018,WXDi-D08-018,WXDi-D08-019,WXDi-D08-019,WXDi-D08-019,WXDi-D08-019,WXDi-D08-020,WXDi-D08-020,WXDi-D08-020,WXDi-D08-022,WXDi-D08-022,WXDi-D08-022,WXDi-D08-022"], ["D・X・M", "ldeck,WXDi-D07-001,WXDi-D07-002,WXDi-D07-003,WXDi-D07-004,WXDi-D07-005,WXDi-D07-006,WXDi-D07-007,WXDi-D07-008,WXDi-D07-009,WXDi-D07-010\npdeck,WXDi-D07-011,WXDi-D07-012\nadeck\nsdeck,WXDi-D07-021,WXDi-D07-021,WXDi-D07-021,WXDi-D07-021,WXDi-D07-020,WXDi-D07-020,WXDi-D07-020,WXDi-D07-020,WXDi-D07-013,WXDi-D07-013,WXDi-D07-013,WXDi-D07-013,WXDi-D07-014,WXDi-D07-014,WXDi-D07-014,WXDi-D07-014,WXDi-D07-015,WXDi-D07-015,WXDi-D07-015,WXDi-D07-015,WXDi-D07-016,WXDi-D07-016,WXDi-D07-016,WXDi-D07-016,WXDi-D07-018,WXDi-D07-018,WXDi-D07-018,WXDi-D07-018,WXDi-D07-017,WXDi-D07-017,WXDi-D07-017,WXDi-D07-017,WXDi-D07-019,WXDi-D07-019,WXDi-D07-019,WXDi-D07-019,WXDi-D07-022,WXDi-D07-022,WXDi-D07-022,WXDi-D07-022"], ["DIAGRAM", "ldeck,WXDi-D06-001,WXDi-D06-002,WXDi-D06-003,WXDi-D06-004,WXDi-D06-005,WXDi-D06-006,WXDi-D06-007,WXDi-D06-008,WXDi-D06-009,WXDi-D06-010\npdeck,WXDi-D06-011\nadeck\nsdeck,WXDi-D06-020,WXDi-D06-020,WXDi-D06-020,WXDi-D06-020,WXDi-D06-018,WXDi-D06-018,WXDi-D06-018,WXDi-D06-018,WXDi-D06-012,WXDi-D06-012,WXDi-D06-012,WXDi-D06-012,WXDi-D06-019,WXDi-D06-019,WXDi-D06-019,WXDi-D06-019,WXDi-D06-013,WXDi-D06-013,WXDi-D06-013,WXDi-D06-013,WXDi-D06-014,WXDi-D06-014,WXDi-D06-014,WXDi-D06-014,WXDi-D06-015,WXDi-D06-015,WXDi-D06-015,WXDi-D06-015,WXDi-D06-017,WXDi-D06-017,WXDi-D06-017,WXDi-D06-017,WXDi-D06-016,WXDi-D06-016,WXDi-D06-016,WXDi-D06-016,WXDi-D06-021,WXDi-D06-021,WXDi-D06-021,WXDi-D06-021"], ["うちゅうのはじまり", "ldeck,WXDi-D05-001,WXDi-D05-002,WXDi-D05-003,WXDi-D05-004,WXDi-D05-005,WXDi-D05-006,WXDi-D05-007,WXDi-D05-008,WXDi-D05-009,WXDi-D05-010\npdeck,WXDi-D05-011\nadeck\nsdeck,WXDi-D05-020,WXDi-D05-020,WXDi-D05-020,WXDi-D05-020,WXDi-D05-018,WXDi-D05-018,WXDi-D05-018,WXDi-D05-018,WXDi-D05-012,WXDi-D05-012,WXDi-D05-012,WXDi-D05-012,WXDi-D05-019,WXDi-D05-019,WXDi-D05-019,WXDi-D05-019,WXDi-D05-013,WXDi-D05-013,WXDi-D05-013,WXDi-D05-013,WXDi-D05-014,WXDi-D05-014,WXDi-D05-014,WXDi-D05-014,WXDi-D05-015,WXDi-D05-015,WXDi-D05-015,WXDi-D05-015,WXDi-D05-016,WXDi-D05-016,WXDi-D05-016,WXDi-D05-016,WXDi-D05-017,WXDi-D05-017,WXDi-D05-017,WXDi-D05-017,WXDi-D05-021,WXDi-D05-021,WXDi-D05-021,WXDi-D05-021"], ["Card Jockey", "ldeck,WXDi-D04-001,WXDi-D04-002,WXDi-D04-003,WXDi-D04-004,WXDi-D04-005,WXDi-D04-006,WXDi-D04-007,WXDi-D04-008,WXDi-D04-009,WXDi-D04-010\npdeck,WXDi-D04-011\nadeck\nsdeck,WXDi-D04-020,WXDi-D04-020,WXDi-D04-020,WXDi-D04-020,WXDi-D04-018,WXDi-D04-018,WXDi-D04-018,WXDi-D04-018,WXDi-D04-012,WXDi-D04-012,WXDi-D04-012,WXDi-D04-012,WXDi-D04-019,WXDi-D04-019,WXDi-D04-019,WXDi-D04-019,WXDi-D04-013,WXDi-D04-013,WXDi-D04-013,WXDi-D04-013,WXDi-D04-014,WXDi-D04-014,WXDi-D04-014,WXDi-D04-014,WXDi-D04-016,WXDi-D04-016,WXDi-D04-016,WXDi-D04-016,WXDi-D04-015,WXDi-D04-015,WXDi-D04-015,WXDi-D04-015,WXDi-D04-017,WXDi-D04-017,WXDi-D04-017,WXDi-D04-017,WXDi-D04-021,WXDi-D04-021,WXDi-D04-021,WXDi-D04-021"], ["No Limit", "ldeck,WXDi-D03-001,WXDi-D03-002,WXDi-D03-003,WXDi-D03-004,WXDi-D03-005,WXDi-D03-006,WXDi-D03-007,WXDi-D03-008,WXDi-D03-009,WXDi-D03-010\npdeck,WXDi-D03-011\nadeck\nsdeck,WXDi-D03-020,WXDi-D03-020,WXDi-D03-020,WXDi-D03-020,WXDi-D03-018,WXDi-D03-018,WXDi-D03-018,WXDi-D03-018,WXDi-D03-012,WXDi-D03-012,WXDi-D03-012,WXDi-D03-012,WXDi-D03-019,WXDi-D03-019,WXDi-D03-019,WXDi-D03-019,WXDi-D03-014,WXDi-D03-014,WXDi-D03-014,WXDi-D03-014,WXDi-D03-013,WXDi-D03-013,WXDi-D03-013,WXDi-D03-013,WXDi-D03-015,WXDi-D03-015,WXDi-D03-015,WXDi-D03-015,WXDi-D03-016,WXDi-D03-016,WXDi-D03-016,WXDi-D03-016,WXDi-D03-017,WXDi-D03-017,WXDi-D03-017,WXDi-D03-017,WXDi-D03-021,WXDi-D03-021,WXDi-D03-021,WXDi-D03-021"], ["にじさんじ ver.さんばか", "ldeck,WXDi-D02-01LAT,WXDi-D02-02L,WXDi-D02-03L,WXDi-D02-04L,WXDi-D02-05LAT,WXDi-D02-06LT,WXDi-D02-07LT,WXDi-D02-08LAT,WXDi-D02-09LA,WXDi-D02-10LA\npdeck,WXDi-D02-19LAT\nadeck\nsdeck,WXDi-D02-28,WXDi-D02-28,WXDi-D02-28,WXDi-D02-28,WXDi-D02-26,WXDi-D02-26,WXDi-D02-26,WXDi-D02-26,WXDi-D02-20,WXDi-D02-20,WXDi-D02-20,WXDi-D02-20,WXDi-D02-27,WXDi-D02-27,WXDi-D02-27,WXDi-D02-27,WXDi-D02-21,WXDi-D02-21,WXDi-D02-21,WXDi-D02-21,WXDi-D02-22,WXDi-D02-22,WXDi-D02-22,WXDi-D02-22,WXDi-D02-24,WXDi-D02-24,WXDi-D02-24,WXDi-D02-24,WXDi-D02-23,WXDi-D02-23,WXDi-D02-23,WXDi-D02-23,WXDi-D02-25,WXDi-D02-25,WXDi-D02-25,WXDi-D02-25,WXDi-D02-29,WXDi-D02-29,WXDi-D02-29,WXDi-D02-29"], ["ANCIENT SURPRISE", "ldeck,WXDi-D01-001,WXDi-D01-002,WXDi-D01-003,WXDi-D01-004,WXDi-D01-005,WXDi-D01-006,WXDi-D01-007,WXDi-D01-008,WXDi-D01-009,WXDi-D01-010\npdeck,WXDi-D01-011\nadeck\nsdeck,WXDi-D01-020,WXDi-D01-020,WXDi-D01-020,WXDi-D01-020,WXDi-D01-018,WXDi-D01-018,WXDi-D01-018,WXDi-D01-018,WXDi-D01-012,WXDi-D01-012,WXDi-D01-012,WXDi-D01-012,WXDi-D01-019,WXDi-D01-019,WXDi-D01-019,WXDi-D01-019,WXDi-D01-013,WXDi-D01-013,WXDi-D01-013,WXDi-D01-013,WXDi-D01-014,WXDi-D01-014,WXDi-D01-014,WXDi-D01-014,WXDi-D01-015,WXDi-D01-015,WXDi-D01-015,WXDi-D01-015,WXDi-D01-016,WXDi-D01-016,WXDi-D01-016,WXDi-D01-016,WXDi-D01-017,WXDi-D01-017,WXDi-D01-017,WXDi-D01-017,WXDi-D01-021,WXDi-D01-021,WXDi-D01-021,WXDi-D01-021"]];
+
+/* ============ 牌組來源：存檔（DIVA／ALLSTAR）＋構築済み ============ */
+// 選單 value：D|名稱（DIVA 存檔）／A|名稱（ALLSTAR 存檔）／S|索引（構築済み）
+function deckOptionsHtml(placeholder){
+	var h = '<option value="">' + (placeholder || '── 選擇牌組 ──') + '</option>', d = readStore(""), a = readStore("AS_");
+	if (d.length) { h += '<optgroup label="DIVA（我的牌組）">'; d.forEach(function(n){ h += '<option value="' + esc("D|" + n) + '">' + esc(n) + '</option>'; }); h += '</optgroup>'; }
+	if (a.length) { h += '<optgroup label="ALLSTAR（我的牌組）">'; a.forEach(function(n){ h += '<option value="' + esc("A|" + n) + '">' + esc(n) + '</option>'; }); h += '</optgroup>'; }
+	h += '<optgroup label="構築済みデッキ">';
+	STRUCT_DECKS.forEach(function(s, i){ h += '<option value="S|' + i + '">' + esc(s[0]) + '</option>'; });
+	return h + '</optgroup>';
+}
+function deckCodeOf(v){
+	if (!v) return null;
+	var kind = v[0], key = v.slice(2);
+	if (kind === "S") { var s = STRUCT_DECKS[+key]; return s ? s[1] : null; }
+	try { return localStorage.getItem((kind === "A" ? "AS_" : "") + key); } catch(e) { return null; }
+}
+function deckNameOf(v){ return v && v[0] === "S" ? (STRUCT_DECKS[+v.slice(2)] || [""])[0] : (v || "").slice(2); }
+var deckSelectsBound = false;
 function fillDeckSelects(){
-	var h = '<option value="">── 選擇牌組 ──</option>', d = readStore(""), a = readStore("AS_");
-	if (d.length) { h += '<optgroup label="DIVA">'; d.forEach(function(n){ h += '<option value="' + esc("D|" + n) + '">' + esc(n) + '</option>'; }); h += '</optgroup>'; }
-	if (a.length) { h += '<optgroup label="ALLSTAR">'; a.forEach(function(n){ h += '<option value="' + esc("A|" + n) + '">' + esc(n) + '</option>'; }); h += '</optgroup>'; }
+	var h = deckOptionsHtml();
 	[0, 1].forEach(function(p){
-		var sel = document.getElementById("deckSelect" + p);
-		sel.innerHTML = h;
-		sel.addEventListener("change", function(){
-			var v = this.value; if (!v) return;
-			var name = v.slice(2), code = null;
-			try { code = localStorage.getItem((v[0] === "A" ? "AS_" : "") + name); } catch(e) {}
-			if (code) loadCode(p, code, name);
+		var sel = document.getElementById("deckSelect" + p), keep = sel.value;
+		sel.innerHTML = h; sel.value = keep;
+		if (!deckSelectsBound) sel.addEventListener("change", function(){
+			var v = this.value, code = deckCodeOf(v); if (code) loadCode(p, code, deckNameOf(v));
+		});
+	});
+	deckSelectsBound = true;
+	var q0 = document.getElementById("qsDeck0"), q1 = document.getElementById("qsDeck1");
+	if (q0) { var k0 = q0.value, k1 = q1.value; q0.innerHTML = h; q1.innerHTML = h; q0.value = k0; q1.value = k1; }
+}
+
+/* ============ 一鍵對戰（クイック対戦） ============ */
+function toggleQuick(show){
+	var b = document.getElementById("quickBox");
+	if (show === undefined) show = b.style.display !== "block";
+	if (show) {
+		if (NET.seat != null) { alert("連線中無法使用クイック対戦。"); return; }
+		fillDeckSelects();
+		var q0 = document.getElementById("qsDeck0"), q1 = document.getElementById("qsDeck1");
+		if (!q0.value) q0.value = "S|0";
+		if (!q1.value) q1.value = "S|" + (STRUCT_DECKS.length > 1 ? 1 : 0);
+	}
+	b.style.display = show ? "block" : "none";
+}
+function quickStart(){
+	var v0 = document.getElementById("qsDeck0").value, v1 = document.getElementById("qsDeck1").value;
+	var c0 = deckCodeOf(v0), c1 = deckCodeOf(v1);
+	if (!c0 || !c1) { alert("請為 P1、P2 各選一副牌組。"); return; }
+	var first = document.querySelector('input[name="qsFirst"]:checked').value;
+	var mull = document.getElementById("qsMull").checked;
+	toggleQuick(false);
+	loadCode(0, c0, deckNameOf(v0));
+	loadCode(1, c1, deckNameOf(v1));
+	document.getElementById("deckSelect0").value = v0; document.getElementById("deckSelect1").value = v1;
+	prepareGame();
+	var tp = first === "p1" ? 0 : first === "p2" ? 1 : (Math.random() < 0.5 ? 0 : 1);
+	act(function(){ st.tp = tp; addLog("先攻：" + PN[tp] + (first === "rand" ? "（ランダム）" : ""), tp); });
+	if (mull) {
+		addLog("各自「調度」後按「② ゲーム開始」。");
+		mullStart(tp);
+	} else startGame();
+}
+
+/* ============ 左右手：交代時切換視角 ============ */
+var AUTO_VIEW = true;
+try { AUTO_VIEW = localStorage.getItem("WX_SIM_AUTOVIEW") !== "0"; } catch(e) {}
+function setAutoView(on){
+	AUTO_VIEW = !!on;
+	try { localStorage.setItem("WX_SIM_AUTOVIEW", AUTO_VIEW ? "1" : "0"); } catch(e) {}
+	if (!AUTO_VIEW && NET.seat == null && VIEW !== 0) { VIEW = 0; applyLayout(); }
+	render();
+}
+// 本機＋自動視角：ターンプレイヤー永遠在下方，非ターンプレイヤーの手札は伏せる（調度中は除く）
+function autoViewActive(){ return AUTO_VIEW && NET.seat == null; }
+function syncAutoView(){
+	if (!autoViewActive() || !st) return;
+	var want = MULL ? MULL.p : st.tp;
+	if (VIEW !== want) { VIEW = want; applyLayout(); }
+}
+
+/* ============ 模擬器內組卡（DIVA） ============ */
+var DB_POOL = null, dbState = null, dbPage = 0, dbResults = [];
+var DB_PAGE_SIZE = 72;
+var DB_TYPES = ["ルリグ", "アシストルリグ", "アーツ", "ピース", "シグニ", "スペル"];
+function dbPool(){
+	if (DB_POOL) return DB_POOL;
+	var seen = {};
+	DB_POOL = cardData.filter(function(r){
+		if (!r || !r[ID] || seen[r[ID]]) return false;
+		seen[r[ID]] = 1;
+		var t = r[TYPE] || "";
+		return t === "ルリグ" || t === "アシストルリグ" || t === "アーツ" || t === "ピース" || t === "ピース リレー" || t === "シグニ" || t === "スペル";
+	});
+	return DB_POOL;
+}
+function dbBaseName(r){ return String(r[NAME] || "").normalize("NFKC").replace(/\s+/g, " ").replace(/\s*\([^()]*\)\s*$/, "").trim(); }
+function dbSlot(r){
+	var t = r[TYPE] || "";
+	if (t === "ルリグ" || t === "アシストルリグ") return "l";
+	if (t.indexOf("ピース") === 0) return "p";
+	if (t === "アーツ") return "a";
+	return "s";
+}
+function dbNew(){ dbState = {name: "", l: [], p: [], a: [], s: []}; }
+function dbLoadCode(code, name){
+	dbNew(); dbState.name = name || "";
+	String(code || "").split(/\r?\n/).forEach(function(line){
+		var q = line.split(","), key = (q[0] || "").trim().toLowerCase();
+		q.slice(1).map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(id){
+			var r = DB[id]; if (!r) return;
+			if (key === "sdeck") dbState.s.push(id);
+			else if (key === "ldeck" || key === "pdeck" || key === "adeck") dbState[dbSlot(r)].push(id);
 		});
 	});
 }
+function dbCode(){
+	var srt = dbState.s.slice().sort(function(a, b){ return dbSortKey(a) < dbSortKey(b) ? -1 : 1; });
+	return "ldeck" + (dbState.l.length ? "," + dbState.l.join(",") : "") + "\npdeck" + (dbState.p.length ? "," + dbState.p.join(",") : "") +
+		"\nadeck" + (dbState.a.length ? "," + dbState.a.join(",") : "") + "\nsdeck" + (srt.length ? "," + srt.join(",") : "");
+}
+function dbSortKey(id){ var r = DB[id] || []; return (r[TYPE] === "スペル" ? "1" : "0") + String(9 - (+r[LEVEL] || 0)) + id; }
+// ルリグ＋アーツ 10枚まで、ピースは別枠 2枚まで（デッキエディタと同じ）
+function dbLrigCount(){ return dbState.l.length + dbState.a.length; }
+function dbToast(msg){ var el = document.getElementById("dbMsg"); el.textContent = msg; el.style.opacity = 1; clearTimeout(dbToast.t); dbToast.t = setTimeout(function(){ el.style.opacity = 0; }, 2200); }
+function dbAdd(id){
+	var r = DB[id]; if (!r) return;
+	var slot = dbSlot(r);
+	if (slot === "s") {
+		if (dbState.s.length >= 40) return dbToast("メインデッキは40枚までです");
+		var bn = dbBaseName(r), same = dbState.s.filter(function(x){ return dbBaseName(DB[x]) === bn; }).length;
+		if (same >= 4) return dbToast("同名カードは4枚までです");
+		dbState.s.push(id);
+	} else {
+		if (slot === "p" && dbState.p.length >= 2) return dbToast("ピースは2枚までです");
+		if (slot !== "p" && dbLrigCount() >= 10) return dbToast("ルリグ＋アーツは10枚までです");
+		var all = dbState.l.concat(dbState.p, dbState.a);
+		if (all.some(function(x){ return dbBaseName(DB[x]) === dbBaseName(r); })) return dbToast("ルリグデッキに同名カードは1枚までです");
+		dbState[slot].push(id);
+	}
+	dbRenderDeck();
+}
+function dbRemove(slot, id){
+	var arr = dbState[slot], i = arr.lastIndexOf(id);
+	if (i >= 0) arr.splice(i, 1);
+	dbRenderDeck();
+}
+function openDeckBuilder(){
+	if (!dbState) dbNew();
+	document.getElementById("dbBox").style.display = "flex";
+	dbFillLoadSelect();
+	dbSearch();
+	dbRenderDeck();
+}
+function closeDeckBuilder(){ document.getElementById("dbBox").style.display = "none"; }
+function dbFillLoadSelect(){ document.getElementById("dbLoad").innerHTML = deckOptionsHtml("── 讀入既有牌組來編輯 ──"); }
+function dbLoadSelected(){
+	var v = document.getElementById("dbLoad").value; if (!v) return;
+	if (v[0] === "A") { alert("組卡只支援 DIVA 卡池。"); return; }
+	dbLoadCode(deckCodeOf(v), v[0] === "S" ? deckNameOf(v) + "（コピー）" : deckNameOf(v));
+	document.getElementById("dbName").value = dbState.name;
+	dbRenderDeck();
+}
+function dbSearch(){
+	var kw = document.getElementById("dbKw").value.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+	var ty = document.getElementById("dbType").value, co = document.getElementById("dbColor").value, lv = document.getElementById("dbLv").value;
+	var lb = document.getElementById("dbLB").value;
+	dbResults = dbPool().filter(function(r){
+		var t = r[TYPE] || "";
+		if (ty && !(ty === "ピース" ? t.indexOf("ピース") === 0 : t === ty)) return false;
+		if (co && String(r[COLOR] || "").indexOf(co) < 0) return false;
+		if (lv && String(r[LEVEL]) !== lv) return false;
+		if (lb === "1" && r[LB] !== "1") return false;
+		if (lb === "0" && r[LB] === "1") return false;
+		if (kw.length) {
+			var hay = (r[ID] + " " + r[NAME] + " " + r[CLASS] + " " + String(r[JP_TEXT] || "").replace(/<[^>]*>/g, "")).normalize("NFKC").toLowerCase();
+			for (var i = 0; i < kw.length; i++) if (hay.indexOf(kw[i]) < 0) return false;
+		}
+		return true;
+	});
+	dbPage = 0;
+	dbRenderResults();
+}
+function dbThumb(id, extra){
+	var r = DB[id] || [];
+	return '<div class="dbc"' + (extra || "") + ' onmouseenter="dbPreview(\'' + id + '\')"><img src="' + esc(r[SRC] || BACK) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>' + esc(r[NAME] || id) + '</span></div>';
+}
+function dbRenderResults(){
+	var max = Math.max(1, Math.ceil(dbResults.length / DB_PAGE_SIZE));
+	if (dbPage >= max) dbPage = max - 1;
+	var h = "";
+	dbResults.slice(dbPage * DB_PAGE_SIZE, (dbPage + 1) * DB_PAGE_SIZE).forEach(function(r){
+		h += dbThumb(r[ID], ' onclick="dbAdd(\'' + r[ID] + '\')" title="點擊加入"');
+	});
+	document.getElementById("dbResults").innerHTML = h || '<div style="color:var(--muted);padding:10px">沒有符合的卡片</div>';
+	document.getElementById("dbResults").scrollTop = 0;
+	document.getElementById("dbPageInfo").textContent = dbResults.length + " 張　" + (dbPage + 1) + " / " + max;
+}
+function dbChangePage(d){
+	var max = Math.max(1, Math.ceil(dbResults.length / DB_PAGE_SIZE));
+	dbPage = (dbPage + d + max) % max;
+	dbRenderResults();
+}
+function dbGroup(arr){
+	var m = {}, order = [];
+	arr.forEach(function(id){ if (!m[id]) { m[id] = 0; order.push(id); } m[id]++; });
+	return order.map(function(id){ return [id, m[id]]; });
+}
+function dbRenderDeck(){
+	var lr = "";
+	[["l", dbState.l], ["a", dbState.a], ["p", dbState.p]].forEach(function(g){
+		g[1].forEach(function(id){ lr += dbThumb(id, ' onclick="dbRemove(\'' + g[0] + '\',\'' + id + '\')" title="點擊移除"'); });
+	});
+	document.getElementById("dbLrig").innerHTML = lr || '<div class="dbempty">點左側的ルリグ／アシスト／アーツ／ピース加入</div>';
+	var srt = dbState.s.slice().sort(function(a, b){ return dbSortKey(a) < dbSortKey(b) ? -1 : 1; }), mh = "";
+	dbGroup(srt).forEach(function(g){
+		mh += dbThumb(g[0], ' onclick="dbRemove(\'s\',\'' + g[0] + '\')" oncontextmenu="dbAdd(\'' + g[0] + '\');return false;" title="點擊移除／右鍵再加一張"').replace('</div>', '<b class="dbn">×' + g[1] + '</b></div>');
+	});
+	document.getElementById("dbMain").innerHTML = mh || '<div class="dbempty">點左側的シグニ／スペル加入（40枚）</div>';
+	var lb = dbState.s.filter(function(id){ return (DB[id] || [])[LB] === "1"; }).length;
+	var lc = dbLrigCount(), sc = dbState.s.length;
+	document.getElementById("dbLrigCnt").innerHTML = 'ルリグ＋アーツ <span class="' + (lc > 10 ? "ng" : "") + '">' + lc + ' / 10</span>（ルリグ ' + dbState.l.length + '・アーツ ' + dbState.a.length + '）　ピース ' + dbState.p.length + ' / 2';
+	document.getElementById("dbMainCnt").innerHTML = '<span class="' + (sc === 40 ? "ok" : "") + '">' + sc + ' / 40</span>　LB ' + '<span class="' + (lb > 20 ? "ng" : "") + '">' + lb + '</span> / 20';
+}
+function dbPreview(id){
+	var r = DB[id] || [], meta = [];
+	[[TYPE,""],[CLASS,""],[COLOR,"色:"],[LEVEL,"Lv"],[LIMIT,"リミット"],[POWER,"パワー"],[COST,"コスト"],[TIMING,""]].forEach(function(m){ if (r[m[0]]) meta.push(m[1] + r[m[0]]); });
+	if (r[LB] === "1") meta.push("LB");
+	document.getElementById("dbPv").innerHTML = '<img src="' + esc(r[SRC] || BACK) + '" onerror="this.style.display=\'none\'"><div id="pvName">' + esc(r[NAME] || id) + '</div><div id="pvMeta">' + esc(id) + '　' + meta.join(' / ') + '</div><div id="pvText">' + (r[JP_TEXT] || '') + '</div>';
+}
+function dbCheck(){
+	var msgs = [];
+	if (dbState.s.length !== 40) msgs.push("メインデッキが " + dbState.s.length + " 枚（40枚必要）");
+	if (!dbState.l.some(function(id){ return DB[id][TYPE] === "ルリグ" && String(DB[id][LEVEL]) === "0"; })) msgs.push("Lv0 のルリグがありません");
+	var lb = dbState.s.filter(function(id){ return (DB[id] || [])[LB] === "1"; }).length;
+	if (lb > 20) msgs.push("LB が " + lb + " 枚（20枚まで）");
+	return msgs;
+}
+function dbSave(){
+	var name = document.getElementById("dbName").value.trim();
+	if (!name) { alert("請輸入牌組名稱。"); return; }
+	if (/_(HOLO|WX|NA)comment/.test(name) || name === "DeckNameList") { alert("無效的牌組名稱。"); return; }
+	var list = readStore(""), exists = list.indexOf(name) >= 0;
+	if (exists && !confirm("「" + name + "」已存在，要覆蓋嗎？")) return;
+	var msgs = dbCheck();
+	if (msgs.length && !confirm("構築尚未完成：\n" + msgs.join("\n") + "\n\n仍要保存嗎？")) return;
+	try {
+		localStorage.setItem(name, dbCode());
+		var raw = null, names = [];
+		try { raw = localStorage.getItem("DeckNameList"); names = JSON.parse(raw) || []; } catch(e) { names = raw ? String(raw).split(",") : []; }
+		if (!Array.isArray(names)) names = [];
+		if (names.indexOf(name) < 0) names.push(name);
+		localStorage.setItem("DeckNameList", JSON.stringify(names));
+	} catch(e) { alert("保存失敗：" + e.message); return; }
+	dbState.name = name;
+	fillDeckSelects(); dbFillLoadSelect();
+	dbToast("已保存「" + name + "」（デッキエディタ也看得到）");
+}
+function dbUse(p){
+	if (NET.seat != null && p !== NET.seat) { alert("連線中只能讀入自己的牌組（" + PN[NET.seat] + "）"); return; }
+	var msgs = dbCheck();
+	if (msgs.length && !confirm("構築尚未完成：\n" + msgs.join("\n") + "\n\n仍要讀入嗎？")) return;
+	var name = document.getElementById("dbName").value.trim() || "組卡中的牌組";
+	loadCode(p, dbCode(), name);
+	closeDeckBuilder();
+}
+function dbClear(){ if (confirm("清空目前的牌組？")) { dbNew(); document.getElementById("dbName").value = ""; dbRenderDeck(); } }
+
 function toggleCode(){ var b = document.getElementById("codeBox"); b.style.display = b.style.display === "block" ? "none" : "block"; }
 function loadFromText(p){ if (NET.seat != null && p !== NET.seat) { alert("連線中只能讀入自己的牌組（" + PN[NET.seat] + "）"); return; } var t = document.getElementById("codeText").value.trim(); if (t) { loadCode(p, t, "貼上的牌組"); toggleCode(); } }
 function loadCode(p, code, name){
@@ -561,7 +883,7 @@ function decorate(el, c, showFace){
 function dims(c){ return isLand(c) ? [CH, CW] : [CW, CH]; }
 function isSecretFor(zone){
 	var z = Z[zone];
-	if (NET.seat == null) return z.base === "hand" && st.players[z.p].hide;
+	if (NET.seat == null) return z.base === "hand" && (st.players[z.p].hide || (autoViewActive() && z.p !== st.tp && !(MULL && MULL.p === z.p)));
 	return z.p !== NET.seat && (z.base === "hand" || z.base === "ldeck");
 }
 function canSee(c, zone){
@@ -573,6 +895,7 @@ function canSee(c, zone){
 function publicBase(b){ return ["hand","ldeck","deck","life"].indexOf(b) < 0; }
 
 function render(){
+	syncAutoView();
 	if (prepActive() && !st.players[NET.seat].mullDone && !MULL && st.zones[zk(NET.seat, "hand")].length) MULL = {p:NET.seat, sel:[]};  // 連線準備：自動進入調度
 	var used = new Set();
 	function put(uid, zone, x, y, zi){
@@ -826,6 +1149,7 @@ window.addEventListener("scroll", hideZoom, true);
 document.addEventListener("keydown", function(e){
 	if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
 	if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+	if (document.getElementById("dbBox").style.display === "flex") return;
 	if (e.code === "Space" || e.key === " ") { e.preventDefault(); if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur(); if (!e.repeat && document.getElementById("tkPicker").style.display !== "flex") nextPhase(); return; }
 	if (e.key === "Escape") { hideCtx(); showHelp(false); closeTokenPicker(); return; }
 	if (hoverUid == null || !st.cards[hoverUid]) return;
@@ -1131,7 +1455,7 @@ function restoreSaved(){
 	document.getElementById("restoreBtn").style.display = "none";
 }
 var hadSave = false; try { hadSave = !!localStorage.getItem(SAVE_KEY); } catch(e) {}
-fit(); fillDeckSelects();
+fit(); fillDeckSelects(); document.getElementById("autoViewToggle").checked = AUTO_VIEW;
 if (hadSave) document.getElementById("restoreBtn").style.display = "";
 render();
 addLog("上方分別為 P1（下）／P2（上）選擇牌組，然後按①準備。");

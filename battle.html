@@ -4,14 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WIXOSS バトル（DIVA）</title>
+<link rel="manifest" href="battle.webmanifest">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WXバトル">
+<link rel="apple-touch-icon" href="battle_icons/apple-touch-icon.png">
+<link rel="icon" href="battle_icons/icon-192.png">
 <script src="js/card_info.js"></script>
+<script src="js/same_name.js"></script>
+<script src="js/same_name_extra.js"></script>
 <style>
 :root{
 	--bg:#eef1f7; --panel:#ffffff; --ink:#1b2130; --muted:#7a8296; --line:#dfe3ec;
 	--accent:#5b6cff; --accent2:#ff5c8a; --gold:#ffb300;
 	--p0:#3d7bff; --p1:#ff4d6d;
 	--white:#f3f0e6; --red:#ef4444; --blue:#3b82f6; --green:#22c55e; --black:#6b4bb8; --none:#9ca3af;
-	--rainbow:linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#3b82f6,#6366f1,#a855f7);
+	--line2:#1b2130;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Meiryo","Microsoft JhengHei",sans-serif;font-size:14px}
@@ -19,7 +28,7 @@ body{overflow:hidden}
 button{font-family:inherit;cursor:pointer}
 .screen{position:absolute;inset:0;display:none;overflow:auto}
 .screen.on{display:block}
-.hdr{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:3px solid transparent;border-image:var(--rainbow) 1;position:sticky;top:0;z-index:20}
+.hdr{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:3px solid var(--line2);position:sticky;top:0;z-index:20}
 .hdr h1{margin:0;font-size:24px;font-style:italic;font-weight:900;letter-spacing:1px}
 .hdr .sub{font-size:11px;color:var(--muted)}
 .back{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px;font-weight:bold}
@@ -28,14 +37,14 @@ button{font-family:inherit;cursor:pointer}
 .logo{text-align:center;padding:40px 0 18px}
 .logo .tag{display:inline-block;background:#111;color:#fff;font-size:12px;font-weight:bold;padding:3px 14px;border-radius:4px;transform:skewX(-10deg)}
 .logo h1{margin:10px 0 4px;font-size:64px;font-style:italic;font-weight:900;letter-spacing:2px;line-height:1}
-.logo .bar{height:6px;width:420px;max-width:80%;margin:6px auto 10px;background:var(--rainbow);border-radius:3px}
+.logo .bar{height:4px;width:420px;max-width:80%;margin:6px auto 10px;background:var(--line2);border-radius:2px}
 .logo .s{letter-spacing:6px;font-weight:bold;color:#333}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:760px;margin:20px auto}
 .tile{position:relative;overflow:hidden;border:none;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(30,40,80,.12);padding:22px 22px 20px;text-align:left;min-height:110px;transition:transform .12s}
 .tile:hover{transform:translateY(-3px)}
 .tile b{display:block;font-size:26px;font-style:italic;font-weight:900}
 .tile span{font-size:12px;color:var(--muted)}
-.tile::after{content:"";position:absolute;right:-30px;top:0;bottom:0;width:90px;transform:skewX(-14deg);background:var(--c,#5b6cff)}
+.tile::after{content:"";position:absolute;right:-30px;top:0;bottom:0;width:90px;transform:skewX(-14deg);background:#1b2130}
 .tile.big{grid-column:1/-1;min-height:150px}
 .tile.big b{font-size:44px}
 .tile.small{min-height:70px;padding:16px 20px}
@@ -98,14 +107,13 @@ button{font-family:inherit;cursor:pointer}
 .startbtn{display:block;width:100%;margin-top:16px;padding:14px;border:none;border-radius:12px;background:#111;color:#fff;font-size:20px;font-weight:900;font-style:italic}
 /* ---------- battle ---------- */
 #scBattle{background:radial-gradient(ellipse at 50% 50%,#ffffff 0%,#e7ebf5 70%);overflow:hidden}
-#bTop{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#fff;border-bottom:3px solid transparent;border-image:var(--rainbow) 1;z-index:30}
+#bTop{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#fff;border-bottom:3px solid var(--line2);z-index:30}
 #bTop .t{font-weight:900;font-style:italic}
 #bMain{position:absolute;left:0;right:0;top:44px;bottom:0;display:flex}
 #boardWrap{flex:1;position:relative;min-width:0}
 #board{position:absolute;left:0;top:0;width:1180px;height:900px;transform-origin:0 0}
 #bSide{width:330px;flex:none;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0}
 .pv{background:#fff;border-radius:12px;box-shadow:0 3px 10px rgba(30,40,80,.1);padding:10px;overflow:auto;flex:1;min-height:150px;font-size:12px;line-height:1.55}
-.pv img{display:block;width:180px;margin:0 auto 6px;border-radius:9px}
 .pv .nm{font-weight:900;font-size:14px}
 .pv .mt{color:var(--muted);font-size:11px;margin:2px 0 6px}
 .pv .tx img{display:inline;width:auto;height:15px;margin:0;border-radius:0}
@@ -123,8 +131,9 @@ button{font-family:inherit;cursor:pointer}
 .card{position:absolute;width:76px;height:106px;border-radius:6px;background:#2b3245 center/cover;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .15s,left .15s,top .15s}
 .card img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;pointer-events:none}
 .card.down{transform:rotate(90deg)}
-.card.back{background:linear-gradient(135deg,#1b2a55,#3b2a6b);border:2px solid #fff}
-.card.back::after{content:"W";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-style:italic;font-size:26px;opacity:.8}
+.card.back{background:#000 url(img/card_back.jpg) center/cover no-repeat}
+.card.back.lback{background:#fff url(img/card_back_lrig.jpg) center/cover no-repeat}
+.card.back.pback{background:#fff url(img/card_back_piece.jpg) center/cover no-repeat}
 .card.noimg::before{content:attr(data-name);position:absolute;inset:4px;font-size:10px;color:#fff;overflow:hidden;z-index:1}
 .card.sel{outline:3px solid var(--gold);outline-offset:1px}
 .card.act{outline:3px solid #22c55e;outline-offset:1px;cursor:pointer}
@@ -152,8 +161,7 @@ button{font-family:inherit;cursor:pointer}
 #modal .mf{padding:10px 18px 14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .pick{display:flex;flex-wrap:wrap;gap:8px}
 .pick .pc{position:relative;width:96px;cursor:pointer;text-align:center;font-size:10px;color:#555}
-.pick .pc img{width:96px;height:134px;object-fit:cover;border-radius:7px;display:block;background:#ddd}
-.pick .pc.on img{outline:4px solid var(--gold)}
+.pick .pc.on .imw{outline:4px solid var(--gold);outline-offset:-2px}
 .pick .pc.dis{opacity:.35;cursor:not-allowed}
 .pick .pc .cl{position:absolute;left:4px;top:4px;display:flex;gap:2px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-1px}
@@ -174,7 +182,6 @@ button{font-family:inherit;cursor:pointer}
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:110;transform:translateY(105%);transition:transform .2s;pointer-events:none}
 #sheet.open{transform:none;pointer-events:auto}
 #sheet .sh{background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:12px 14px 18px;max-height:62vh;overflow:auto}
-#sheet .pv img{width:140px;float:left;margin:0 10px 6px 0}
 /* ---------- 手機 ---------- */
 @media (max-width: 900px), (pointer: coarse) {
 	.phoneonly{display:inline-block}
@@ -190,8 +197,6 @@ button{font-family:inherit;cursor:pointer}
 	.bigbtn{padding:8px 12px;font-size:13px}
 	#actBtns{flex-wrap:wrap}
 	.card.act:hover{transform:none}
-	.pick .pc{width:74px}
-	.pick .pc img{width:74px;height:103px}
 	#modal .box{min-width:0;width:94vw}
 	#ctx .i{padding:9px 16px;font-size:14px}
 	.logo h1{font-size:40px}
@@ -220,6 +225,27 @@ button{font-family:inherit;cursor:pointer}
 	#phaseBox{text-align:center}
 	.bigbtn{width:100%}
 }
+#installBar{position:fixed;left:10px;right:10px;bottom:10px;z-index:140;background:#111;color:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:12px 14px;display:none;align-items:center;gap:12px;max-width:560px;margin:0 auto}
+#installBar.on{display:flex}
+#installBar img{width:46px;height:46px;border-radius:11px;flex:none}
+#installBar .t{flex:1;font-size:13px;line-height:1.5}
+#installBar .t > b{font-size:15px;font-style:italic}
+#installBar button{border:none;border-radius:10px;padding:8px 14px;font-weight:900;font-size:13px}
+#installBar .go{background:#fff;color:#111}
+#installBar .x{background:transparent;color:#aaa;padding:6px 8px;font-size:18px}
+img{image-orientation:from-image}
+/* 横向きカード */
+.card.land{width:106px;height:76px}
+.card.land.down{transform:none}
+/* img/*_rotate.jpg は EXIF orientation 8 → 横長の枠の中で 90° 回して戻す */
+.imw{position:relative;overflow:hidden;border-radius:7px;background:#ddd;margin:0 auto}
+.imw img{width:100%;height:100%;object-fit:cover;display:block}
+img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;left:14.2857%;top:-20%;transform:rotate(90deg);object-fit:cover}
+.card img.exifrot{border-radius:0}
+.pick .pc .imw img{width:100%;height:100%}
+.pick .pc{width:auto;min-width:96px}
+.pv .pvimg .imw{border-radius:9px;margin:0 auto 6px}
+#sheet .pv .pvimg{float:left;margin:0 10px 6px 0}
 </style>
 </head>
 <body>
@@ -233,10 +259,10 @@ button{font-family:inherit;cursor:pointer}
 			<div class="s">DIVA　ひとり対戦シミュレーター</div>
 		</div>
 		<div class="tiles">
-			<button class="tile big" style="--c:#5b6cff" onclick="go('setup')"><b>ひとりで対戦</b><span>P1／P2 を自分で操作する左右手対戦。ルールの基本処理は自動、カードの効果は手動。</span></button>
-			<button class="tile" style="--c:#a855f7" onclick="location.href='index.html'"><b>デッキ</b><span>デッキエディタで組んで保存したデッキを使えます</span></button>
-			<button class="tile" style="--c:#22c55e" onclick="go('rules')"><b>ルール</b><span>このシミュレーターが自動で処理すること</span></button>
-			<button class="tile small" style="--c:#f59e0b" onclick="location.href='simulator.html'"><b>フリー盤面（simulator）</b><span>ルール処理なしで自由に動かす</span></button>
+			<button class="tile big" onclick="go('setup')"><b>ひとりで対戦</b><span>P1／P2 を自分で操作する左右手対戦。ルールの基本処理は自動、カードの効果は手動。</span></button>
+			<button class="tile" onclick="location.href='index.html'"><b>デッキ</b><span>デッキエディタで組んで保存したデッキを使えます</span></button>
+			<button class="tile" onclick="go('rules')"><b>ルール</b><span>このシミュレーターが自動で処理すること</span></button>
+			<button class="tile small" onclick="location.href='simulator.html'"><b>フリー盤面（simulator）</b><span>ルール処理なしで自由に動かす</span></button>
 		</div>
 	</div>
 </div>
@@ -301,6 +327,7 @@ button{font-family:inherit;cursor:pointer}
 <div id="modal"><div class="box"><div class="mh" id="mH"></div><div class="mb" id="mB"></div><div class="mf" id="mF"></div></div></div>
 <div id="ctx"></div>
 <div id="toast"></div>
+<div id="installBar"><img src="battle_icons/icon-192.png" alt=""><div class="t"><b>アプリとして使う</b><br><span id="installMsg"></span></div><button class="go" id="installGo" onclick="doInstall()">インストール</button><button class="x" onclick="dismissInstall()">✕</button></div>
 <script>
 "use strict";
 /* =====================================================================
@@ -319,6 +346,24 @@ cardData.forEach(function(r){ if (r && r[ID] && !DB[r[ID]]) DB[r[ID]] = r; });
 var STRUCT_DECKS = [["ブルーアーカイブ", "ldeck,WX25-CD1-01,WX25-CD1-02,WX25-CD1-03,WX25-CD1-04\npdeck\nadeck,WX25-CD1-05,WX25-CD1-06,WX25-CD1-07,WX25-CD1-08,WX25-CD1-09,WX25-CD1-10\nsdeck,WX25-CD1-22,WX25-CD1-22,WX25-CD1-22,WX25-CD1-22,WX25-CD1-11,WX25-CD1-11,WX25-CD1-11,WX25-CD1-12,WX25-CD1-12,WX25-CD1-12,WX25-CD1-12,WX25-CD1-13,WX25-CD1-13,WX25-CD1-13,WX25-CD1-13,WX25-CD1-16,WX25-CD1-16,WX25-CD1-16,WX25-CD1-14,WX25-CD1-14,WX25-CD1-14,WX25-CD1-14,WX25-CD1-15,WX25-CD1-15,WX25-CD1-15,WX25-CD1-15,WX25-CD1-17,WX25-CD1-17,WX25-CD1-17,WX25-CD1-17,WX25-CD1-20,WX25-CD1-20,WX25-CD1-20,WX25-CD1-20,WX25-CD1-18,WX25-CD1-18,WX25-CD1-19,WX25-CD1-19,WX25-CD1-21,WX25-CD1-21"], ["BLACK ALT DESIRE", "ldeck,WX24-D5-01,WX24-D5-02,WX24-D5-03,WX24-D5-04\npdeck\nadeck,WX24-D5-05,WX24-D5-06,WX24-D5-07,WX24-D5-08,WX24-D5-09,WX24-D5-10\nsdeck,WX24-D5-26,WX24-D5-26,WX24-D5-26,WX24-D5-26,WX24-D5-14,WX24-D5-14,WX24-D5-14,WX24-D5-11,WX24-D5-11,WX24-D5-11,WX24-D5-11,WX24-D5-12,WX24-D5-12,WX24-D5-13,WX24-D5-17,WX24-D5-17,WX24-D5-18,WX24-D5-18,WX24-D5-15,WX24-D5-15,WX24-D5-15,WX24-D5-15,WX24-D5-16,WX24-D5-16,WX24-D5-20,WX24-D5-20,WX24-D5-20,WX24-D5-20,WX24-D5-22,WX24-D5-19,WX24-D5-19,WX24-D5-19,WX24-D5-19,WX24-D5-21,WX24-D5-23,WX24-D5-24,WX24-D5-25,WX24-D5-25,WX24-D5-25,WX24-D5-25"], ["GREEN ALT WANNA", "ldeck,WX24-D4-01,WX24-D4-02,WX24-D4-03,WX24-D4-04\npdeck\nadeck,WX24-D4-05,WX24-D4-06,WX24-D4-07,WX24-D4-08,WX24-D4-09,WX24-D4-10\nsdeck,WX24-D4-26,WX24-D4-26,WX24-D4-26,WX24-D4-26,WX24-D4-12,WX24-D4-12,WX24-D4-11,WX24-D4-11,WX24-D4-11,WX24-D4-11,WX24-D4-13,WX24-D4-13,WX24-D4-14,WX24-D4-14,WX24-D4-16,WX24-D4-16,WX24-D4-17,WX24-D4-17,WX24-D4-15,WX24-D4-15,WX24-D4-15,WX24-D4-15,WX24-D4-18,WX24-D4-18,WX24-D4-20,WX24-D4-20,WX24-D4-20,WX24-D4-20,WX24-D4-21,WX24-D4-23,WX24-D4-19,WX24-D4-19,WX24-D4-19,WX24-D4-19,WX24-D4-22,WX24-D4-24,WX24-D4-25,WX24-D4-25,WX24-D4-25,WX24-D4-25"], ["BLUE ALT APPLI", "ldeck,WX24-D3-01,WX24-D3-02,WX24-D3-03,WX24-D3-04\npdeck\nadeck,WX24-D3-05,WX24-D3-06,WX24-D3-07,WX24-D3-08,WX24-D3-09,WX24-D3-10\nsdeck,WX24-D3-26,WX24-D3-26,WX24-D3-26,WX24-D3-26,WX24-D3-13,WX24-D3-13,WX24-D3-11,WX24-D3-11,WX24-D3-11,WX24-D3-11,WX24-D3-12,WX24-D3-12,WX24-D3-14,WX24-D3-14,WX24-D3-16,WX24-D3-16,WX24-D3-18,WX24-D3-18,WX24-D3-15,WX24-D3-15,WX24-D3-15,WX24-D3-15,WX24-D3-17,WX24-D3-17,WX24-D3-24,WX24-D3-20,WX24-D3-20,WX24-D3-20,WX24-D3-20,WX24-D3-21,WX24-D3-22,WX24-D3-19,WX24-D3-19,WX24-D3-19,WX24-D3-19,WX24-D3-23,WX24-D3-25,WX24-D3-25,WX24-D3-25,WX24-D3-25"], ["RED ALT AMBITION", "ldeck,WX24-D2-01,WX24-D2-02,WX24-D2-03,WX24-D2-04\npdeck\nadeck,WX24-D2-05,WX24-D2-06,WX24-D2-07,WX24-D2-08,WX24-D2-09,WX24-D2-10\nsdeck,WX24-D2-26,WX24-D2-26,WX24-D2-26,WX24-D2-26,WX24-D2-12,WX24-D2-12,WX24-D2-11,WX24-D2-11,WX24-D2-11,WX24-D2-11,WX24-D2-13,WX24-D2-13,WX24-D2-14,WX24-D2-14,WX24-D2-16,WX24-D2-16,WX24-D2-18,WX24-D2-18,WX24-D2-15,WX24-D2-15,WX24-D2-15,WX24-D2-15,WX24-D2-17,WX24-D2-17,WX24-D2-21,WX24-D2-20,WX24-D2-20,WX24-D2-20,WX24-D2-20,WX24-D2-22,WX24-D2-23,WX24-D2-19,WX24-D2-19,WX24-D2-19,WX24-D2-19,WX24-D2-24,WX24-D2-25,WX24-D2-25,WX24-D2-25,WX24-D2-25"], ["WHITE ALT HOPE", "ldeck,WX24-D1-01,WX24-D1-02,WX24-D1-03,WX24-D1-04\npdeck\nadeck,WX24-D1-05,WX24-D1-06,WX24-D1-07,WX24-D1-08,WX24-D1-09,WX24-D1-10\nsdeck,WX24-D1-26,WX24-D1-26,WX24-D1-26,WX24-D1-26,WX24-D1-12,WX24-D1-11,WX24-D1-11,WX24-D1-11,WX24-D1-11,WX24-D1-13,WX24-D1-13,WX24-D1-14,WX24-D1-14,WX24-D1-14,WX24-D1-16,WX24-D1-16,WX24-D1-17,WX24-D1-17,WX24-D1-15,WX24-D1-15,WX24-D1-15,WX24-D1-15,WX24-D1-18,WX24-D1-18,WX24-D1-20,WX24-D1-20,WX24-D1-20,WX24-D1-20,WX24-D1-21,WX24-D1-23,WX24-D1-24,WX24-D1-19,WX24-D1-19,WX24-D1-19,WX24-D1-19,WX24-D1-22,WX24-D1-25,WX24-D1-25,WX24-D1-25,WX24-D1-25"], ["DOUBLE HEROINES -ヒラナ-", "ldeck,WXDi-D09-H01,WXDi-D09-H02,WXDi-D09-H03,WXDi-D09-H04,WXDi-D09-H05,WXDi-D09-H06,WXDi-D09-H07,WXDi-D09-H08,WXDi-D09-H09,WXDi-D09-H10\npdeck,WXDi-D09-H11,WXDi-D09-H12\nadeck\nsdeck,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H25,WXDi-D09-H25,WXDi-D09-H20,WXDi-D09-H20,WXDi-D09-H21,WXDi-D09-H21,WXDi-D09-H24,WXDi-D09-H24,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H23,WXDi-D09-H23,WXDi-D09-H15,WXDi-D09-H15,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H27,WXDi-D09-H27,WXDi-D09-H14,WXDi-D09-H13,WXDi-D09-H13,WXDi-D09-H16,WXDi-D09-H16,WXDi-D09-H17,WXDi-D09-H17,WXDi-D09-H18,WXDi-D09-H29,WXDi-D09-H29"], ["DOUBLE HEROINES -ピルルク-", "ldeck,WXDi-D09-P01,WXDi-D09-P02,WXDi-D09-P03,WXDi-D09-P04,WXDi-D09-P05,WXDi-D09-P06,WXDi-D09-P07,WXDi-D09-P08,WXDi-D09-P09,WXDi-D09-P10\npdeck,WXDi-D09-P11,WXDi-D09-P12\nadeck\nsdeck,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P20,WXDi-D09-P20,WXDi-D09-P13,WXDi-D09-P14,WXDi-D09-P14,WXDi-D09-P15,WXDi-D09-P15,WXDi-D09-P17,WXDi-D09-P16,WXDi-D09-P16,WXDi-D09-P18,WXDi-D09-P18,WXDi-D09-P25,WXDi-D09-P25,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P26,WXDi-D09-P26"], ["WHITE HOPE", "ldeck,WXDi-D08-001,WXDi-D08-002,WXDi-D08-003,WXDi-D08-004,WXDi-D08-005,WXDi-D08-006,WXDi-D08-007,WXDi-D08-008,WXDi-D08-009,WXDi-D08-010\npdeck,WXDi-D08-011,WXDi-D08-012\nadeck\nsdeck,WXDi-D08-021,WXDi-D08-021,WXDi-D08-021,WXDi-D08-021,WXDi-D08-014,WXDi-D08-014,WXDi-D08-014,WXDi-D08-014,WXDi-D08-013,WXDi-D08-013,WXDi-D08-013,WXDi-D08-013,WXDi-D08-015,WXDi-D08-015,WXDi-D08-015,WXDi-D08-015,WXDi-D08-017,WXDi-D08-017,WXDi-D08-017,WXDi-D08-017,WXDi-D08-016,WXDi-D08-016,WXDi-D08-016,WXDi-D08-016,WXDi-D08-023,WXDi-D08-018,WXDi-D08-018,WXDi-D08-018,WXDi-D08-018,WXDi-D08-019,WXDi-D08-019,WXDi-D08-019,WXDi-D08-019,WXDi-D08-020,WXDi-D08-020,WXDi-D08-020,WXDi-D08-022,WXDi-D08-022,WXDi-D08-022,WXDi-D08-022"], ["D・X・M", "ldeck,WXDi-D07-001,WXDi-D07-002,WXDi-D07-003,WXDi-D07-004,WXDi-D07-005,WXDi-D07-006,WXDi-D07-007,WXDi-D07-008,WXDi-D07-009,WXDi-D07-010\npdeck,WXDi-D07-011,WXDi-D07-012\nadeck\nsdeck,WXDi-D07-021,WXDi-D07-021,WXDi-D07-021,WXDi-D07-021,WXDi-D07-020,WXDi-D07-020,WXDi-D07-020,WXDi-D07-020,WXDi-D07-013,WXDi-D07-013,WXDi-D07-013,WXDi-D07-013,WXDi-D07-014,WXDi-D07-014,WXDi-D07-014,WXDi-D07-014,WXDi-D07-015,WXDi-D07-015,WXDi-D07-015,WXDi-D07-015,WXDi-D07-016,WXDi-D07-016,WXDi-D07-016,WXDi-D07-016,WXDi-D07-018,WXDi-D07-018,WXDi-D07-018,WXDi-D07-018,WXDi-D07-017,WXDi-D07-017,WXDi-D07-017,WXDi-D07-017,WXDi-D07-019,WXDi-D07-019,WXDi-D07-019,WXDi-D07-019,WXDi-D07-022,WXDi-D07-022,WXDi-D07-022,WXDi-D07-022"], ["DIAGRAM", "ldeck,WXDi-D06-001,WXDi-D06-002,WXDi-D06-003,WXDi-D06-004,WXDi-D06-005,WXDi-D06-006,WXDi-D06-007,WXDi-D06-008,WXDi-D06-009,WXDi-D06-010\npdeck,WXDi-D06-011\nadeck\nsdeck,WXDi-D06-020,WXDi-D06-020,WXDi-D06-020,WXDi-D06-020,WXDi-D06-018,WXDi-D06-018,WXDi-D06-018,WXDi-D06-018,WXDi-D06-012,WXDi-D06-012,WXDi-D06-012,WXDi-D06-012,WXDi-D06-019,WXDi-D06-019,WXDi-D06-019,WXDi-D06-019,WXDi-D06-013,WXDi-D06-013,WXDi-D06-013,WXDi-D06-013,WXDi-D06-014,WXDi-D06-014,WXDi-D06-014,WXDi-D06-014,WXDi-D06-015,WXDi-D06-015,WXDi-D06-015,WXDi-D06-015,WXDi-D06-017,WXDi-D06-017,WXDi-D06-017,WXDi-D06-017,WXDi-D06-016,WXDi-D06-016,WXDi-D06-016,WXDi-D06-016,WXDi-D06-021,WXDi-D06-021,WXDi-D06-021,WXDi-D06-021"], ["うちゅうのはじまり", "ldeck,WXDi-D05-001,WXDi-D05-002,WXDi-D05-003,WXDi-D05-004,WXDi-D05-005,WXDi-D05-006,WXDi-D05-007,WXDi-D05-008,WXDi-D05-009,WXDi-D05-010\npdeck,WXDi-D05-011\nadeck\nsdeck,WXDi-D05-020,WXDi-D05-020,WXDi-D05-020,WXDi-D05-020,WXDi-D05-018,WXDi-D05-018,WXDi-D05-018,WXDi-D05-018,WXDi-D05-012,WXDi-D05-012,WXDi-D05-012,WXDi-D05-012,WXDi-D05-019,WXDi-D05-019,WXDi-D05-019,WXDi-D05-019,WXDi-D05-013,WXDi-D05-013,WXDi-D05-013,WXDi-D05-013,WXDi-D05-014,WXDi-D05-014,WXDi-D05-014,WXDi-D05-014,WXDi-D05-015,WXDi-D05-015,WXDi-D05-015,WXDi-D05-015,WXDi-D05-016,WXDi-D05-016,WXDi-D05-016,WXDi-D05-016,WXDi-D05-017,WXDi-D05-017,WXDi-D05-017,WXDi-D05-017,WXDi-D05-021,WXDi-D05-021,WXDi-D05-021,WXDi-D05-021"], ["Card Jockey", "ldeck,WXDi-D04-001,WXDi-D04-002,WXDi-D04-003,WXDi-D04-004,WXDi-D04-005,WXDi-D04-006,WXDi-D04-007,WXDi-D04-008,WXDi-D04-009,WXDi-D04-010\npdeck,WXDi-D04-011\nadeck\nsdeck,WXDi-D04-020,WXDi-D04-020,WXDi-D04-020,WXDi-D04-020,WXDi-D04-018,WXDi-D04-018,WXDi-D04-018,WXDi-D04-018,WXDi-D04-012,WXDi-D04-012,WXDi-D04-012,WXDi-D04-012,WXDi-D04-019,WXDi-D04-019,WXDi-D04-019,WXDi-D04-019,WXDi-D04-013,WXDi-D04-013,WXDi-D04-013,WXDi-D04-013,WXDi-D04-014,WXDi-D04-014,WXDi-D04-014,WXDi-D04-014,WXDi-D04-016,WXDi-D04-016,WXDi-D04-016,WXDi-D04-016,WXDi-D04-015,WXDi-D04-015,WXDi-D04-015,WXDi-D04-015,WXDi-D04-017,WXDi-D04-017,WXDi-D04-017,WXDi-D04-017,WXDi-D04-021,WXDi-D04-021,WXDi-D04-021,WXDi-D04-021"], ["No Limit", "ldeck,WXDi-D03-001,WXDi-D03-002,WXDi-D03-003,WXDi-D03-004,WXDi-D03-005,WXDi-D03-006,WXDi-D03-007,WXDi-D03-008,WXDi-D03-009,WXDi-D03-010\npdeck,WXDi-D03-011\nadeck\nsdeck,WXDi-D03-020,WXDi-D03-020,WXDi-D03-020,WXDi-D03-020,WXDi-D03-018,WXDi-D03-018,WXDi-D03-018,WXDi-D03-018,WXDi-D03-012,WXDi-D03-012,WXDi-D03-012,WXDi-D03-012,WXDi-D03-019,WXDi-D03-019,WXDi-D03-019,WXDi-D03-019,WXDi-D03-014,WXDi-D03-014,WXDi-D03-014,WXDi-D03-014,WXDi-D03-013,WXDi-D03-013,WXDi-D03-013,WXDi-D03-013,WXDi-D03-015,WXDi-D03-015,WXDi-D03-015,WXDi-D03-015,WXDi-D03-016,WXDi-D03-016,WXDi-D03-016,WXDi-D03-016,WXDi-D03-017,WXDi-D03-017,WXDi-D03-017,WXDi-D03-017,WXDi-D03-021,WXDi-D03-021,WXDi-D03-021,WXDi-D03-021"], ["にじさんじ ver.さんばか", "ldeck,WXDi-D02-01LAT,WXDi-D02-02L,WXDi-D02-03L,WXDi-D02-04L,WXDi-D02-05LAT,WXDi-D02-06LT,WXDi-D02-07LT,WXDi-D02-08LAT,WXDi-D02-09LA,WXDi-D02-10LA\npdeck,WXDi-D02-19LAT\nadeck\nsdeck,WXDi-D02-28,WXDi-D02-28,WXDi-D02-28,WXDi-D02-28,WXDi-D02-26,WXDi-D02-26,WXDi-D02-26,WXDi-D02-26,WXDi-D02-20,WXDi-D02-20,WXDi-D02-20,WXDi-D02-20,WXDi-D02-27,WXDi-D02-27,WXDi-D02-27,WXDi-D02-27,WXDi-D02-21,WXDi-D02-21,WXDi-D02-21,WXDi-D02-21,WXDi-D02-22,WXDi-D02-22,WXDi-D02-22,WXDi-D02-22,WXDi-D02-24,WXDi-D02-24,WXDi-D02-24,WXDi-D02-24,WXDi-D02-23,WXDi-D02-23,WXDi-D02-23,WXDi-D02-23,WXDi-D02-25,WXDi-D02-25,WXDi-D02-25,WXDi-D02-25,WXDi-D02-29,WXDi-D02-29,WXDi-D02-29,WXDi-D02-29"], ["ANCIENT SURPRISE", "ldeck,WXDi-D01-001,WXDi-D01-002,WXDi-D01-003,WXDi-D01-004,WXDi-D01-005,WXDi-D01-006,WXDi-D01-007,WXDi-D01-008,WXDi-D01-009,WXDi-D01-010\npdeck,WXDi-D01-011\nadeck\nsdeck,WXDi-D01-020,WXDi-D01-020,WXDi-D01-020,WXDi-D01-020,WXDi-D01-018,WXDi-D01-018,WXDi-D01-018,WXDi-D01-018,WXDi-D01-012,WXDi-D01-012,WXDi-D01-012,WXDi-D01-012,WXDi-D01-019,WXDi-D01-019,WXDi-D01-019,WXDi-D01-019,WXDi-D01-013,WXDi-D01-013,WXDi-D01-013,WXDi-D01-013,WXDi-D01-014,WXDi-D01-014,WXDi-D01-014,WXDi-D01-014,WXDi-D01-015,WXDi-D01-015,WXDi-D01-015,WXDi-D01-015,WXDi-D01-016,WXDi-D01-016,WXDi-D01-016,WXDi-D01-016,WXDi-D01-017,WXDi-D01-017,WXDi-D01-017,WXDi-D01-017,WXDi-D01-021,WXDi-D01-021,WXDi-D01-021,WXDi-D01-021"]];
 
 /* ---------- card helpers ---------- */
+/* ---- 横向きカード：ピース・キー（官網圖本身是横的）、
+   以及官網圖是直的、改用 img/*_rotate.jpg 的卡（與 simulator.html 相同清單） ---- */
+var ROT_IDS = (function(){
+	var set = {"PR-Di035": 1}, pad = function(n, l){ n = String(n); while (n.length < l) n = "0" + n; return n; }, i;
+	for (i = 5; i <= 10; i++) set["WX25-CD1-" + pad(i, 2)] = 1;
+	for (i = 1; i <= 8; i++) set["WX25-CP1-" + pad(i, 3)] = 1;
+	for (i = 25; i <= 37; i++) set["WX25-CP1-" + pad(i, 3)] = 1;
+	for (i = 1; i <= 24; i++) set["WX26-CP1-" + pad(i, 3)] = 1;
+	return set;
+})();
+function isLandId(id){ var t = rType(R(id)); return !!ROT_IDS[id] || t.indexOf("ピース") === 0 || t === "キー"; }
+function imgSrc(id){ return ROT_IDS[id] ? "img/" + id + "_rotate.jpg" : (R(id)[SRC] || ""); }
+// カード画像（横向きは横長の枠、_rotate.jpg は EXIF で寝ているので 90° 回して戻す）
+function imgTag(id, w, extra){
+	var land = isLandId(id), h = Math.round(w * 1.4);
+	var bw = land ? h : w, bh = land ? w : h;
+	return '<div class="imw" style="width:' + bw + 'px;height:' + bh + 'px">' + '<img src="' + esc(imgSrc(id)) + '"' + (ROT_IDS[id] ? ' class="exifrot"' : '') + ' ' + (extra || 'onerror="this.style.visibility=\'hidden\'"') + '></div>';
+}
 var COLS = ["白", "赤", "青", "緑", "黒", "無"];
 var COL_HEX = {"白":"#e9e2c8", "赤":"#ef4444", "青":"#3b82f6", "緑":"#22c55e", "黒":"#6b4bb8", "無":"#9ca3af"};
 function R(id){ return DB[id] || []; }
@@ -372,12 +417,41 @@ function myDeckNames(){
 	return list.filter(function(n){ try { return n && localStorage.getItem(n) != null; } catch(e) { return false; } });
 }
 function saveDeckNames(list){ try { localStorage.setItem("DeckNameList", JSON.stringify(list)); } catch(e) {} }
+/* ---- デッキエディタの「同名卡圖（異圖）」対応 ----
+   デッキエディタでは異圖を選ぶと卡號が異圖のものになる（card_info.js に無い卡號）。
+   js/same_name.js（＋ same_name_extra.js）で同名の本體カードを探し、
+   本體の資料をコピーして卡號と卡圖だけ異圖にした行を DB に追加する（ルール判定は本體と同じ）。 */
+var SN_BY_ID = null, SN_EXTRA_IMG = {};
+function snKey(n, id){ var s = String(n).normalize("NFKC").replace(/\s+/g, " ").trim(); return /^(WX26-CP1|SPDi47)-/.test(id || "") ? s : s.replace(/\s*\([^()]*\)$/, "").trim(); }
+function initSN(){
+	if (SN_BY_ID) return;
+	SN_BY_ID = {};
+	if (typeof SAME_NAME_RAW !== "undefined") String(SAME_NAME_RAW).split("\n").forEach(function(line){ var q = line.split("\t"); if (q.length > 1) q[1].split(",").forEach(function(id){ SN_BY_ID[id] = q[0]; }); });
+	if (typeof SAME_NAME_EXTRA !== "undefined") SAME_NAME_EXTRA.forEach(function(e){ if (e && e[1]) { SN_BY_ID[e[1]] = e[0]; if (e[2]) SN_EXTRA_IMG[e[1]] = e[2]; } });
+}
+function aliasRow(id){
+	if (DB[id]) return DB[id];
+	initSN();
+	var key = SN_BY_ID[id]; if (!key) return null;
+	var diva = /^(WXDi|WX2\d|WDi|SPDi|PR-Di)/, base = null, first = null;
+	for (var i = 0; i < cardData.length; i++) {
+		var r = cardData[i]; if (!r || snKey(r[NAME], r[ID]) !== key) continue;
+		if (diva.test(r[ID]) === diva.test(id)) { base = r; break; }
+		if (!first) first = r;
+	}
+	base = base || first; if (!base) return null;
+	var row = base.slice();
+	row[ID] = id;
+	row[SRC] = SN_EXTRA_IMG[id] || ((typeof SAME_NAME_IMG_BASE !== "undefined" ? SAME_NAME_IMG_BASE : "https://www.takaratomy.co.jp/products/wixoss/img/card/") + id.split("-")[0] + "/" + id + ".jpg");
+	DB[id] = row;
+	return row;
+}
 function parseDeckCode(code){
 	var d = {l: [], p: [], a: [], s: []};
 	String(code || "").split(/\r?\n/).forEach(function(line){
 		var q = line.split(","), key = (q[0] || "").trim().toLowerCase();
 		q.slice(1).map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(id){
-			if (!DB[id]) return;
+			if (!aliasRow(id)) return;
 			if (key === "sdeck") d.s.push(id);
 			else if (key === "ldeck" || key === "pdeck" || key === "adeck") d[slotOf(DB[id])].push(id);
 		});
@@ -459,7 +533,7 @@ var PH_NAME = {UP:"アップ", DRAW:"ドロー", ENER:"エナ", GROW:"グロウ"
 var PN = ["P1", "P2"];
 var S = null, UNDO = [], UI = {sel: null};
 
-function blankPlayer(name){ return {name: name, deck: [], hand: [], ener: [], trash: [], life: [], check: [], ldeck: [], ltrash: [], signi: [[], [], []], lrig: [[], [], []], coins: 0}; }
+function blankPlayer(name){ return {name: name, deck: [], hand: [], ener: [], trash: [], life: [], check: [], ldeck: [], ltrash: [], signi: [[], [], []], lrig: [[], [], []], coins: 0, limMods: []}; }
 function C(u){ return S.cards[u]; }
 function CR(u){ return R(S.cards[u].id); }
 function mk(id, p){ var u = S.seq++; S.cards[u] = {uid: u, id: id, owner: p, up: true, down: false, frozen: false, pmod: 0, perm: 0}; return u; }
@@ -539,7 +613,22 @@ function power(u){ var c = C(u), base = parseInt(CR(u)[POWER], 10); return (isNa
 function limitOf(p){
 	var n = 0;
 	S.P[p].lrig.forEach(function(st){ var t = topOf(st); if (t != null) { var v = parseInt(CR(t)[LIMIT], 10); if (!isNaN(v)) n += v; } });
-	return n;
+	return n + limitMod(p);
+}
+/* ---- リミットの手動修正（中心分身右鍵）
+   until:"ener" ＝次の自分のエナフェイズ終了時まで（自動で元に戻る）／"perm" ＝持続 ---- */
+function limitMod(p){ return (S.P[p].limMods || []).reduce(function(a, m){ return a + m.v; }, 0); }
+function addLimitMod(p, v, until){
+	var P = S.P[p]; if (!P.limMods) P.limMods = [];
+	P.limMods.push({v: v, until: until, turn: S.turn});
+	log(PN[p] + "：（手動）リミット" + (v > 0 ? "+" : "") + v + (until === "ener" ? "（次の自分のエナフェイズ終了時まで）" : "（持続）") + " → リミット " + limitOf(p), p);
+}
+function clearLimitMods(p){ S.P[p].limMods = []; log(PN[p] + "：（手動）リミット修正をすべて解除 → リミット " + limitOf(p), p); }
+// 自分のエナフェイズが終わったとき、前のターン以前に付いた「エナフェイズ終了時まで」を解除
+function expireEnerLimit(p){
+	var P = S.P[p]; if (!P.limMods || !P.limMods.length) return;
+	var keep = P.limMods.filter(function(m){ return !(m.until === "ener" && S.turn > m.turn); });
+	if (keep.length !== P.limMods.length) { P.limMods = keep; log(PN[p] + "：エナフェイズ終了 → リミット修正が終了（リミット " + limitOf(p) + "）", p); }
 }
 function centerLv(p){ var c = center(p); return c == null ? 0 : lvOf(CR(c)); }
 function fieldLvSum(p, exceptSlot){
@@ -591,6 +680,7 @@ function startTurn(){
 	enterPhase("UP");
 }
 function enterPhase(ph){
+	if (S.phase === "ENER" && ph !== "ENER") expireEnerLimit(S.tp);
 	S.phase = ph; UI.sel = null;
 	var p = S.tp, P = S.P[p];
 	if (ph === "UP") {
@@ -600,6 +690,9 @@ function enterPhase(ph){
 	}
 	if (ph === "DRAW") {
 		var n = (S.turn === 1 && p === S.first) ? FIRST_TURN_DRAW : 2;
+		var lim = drawLimitReasons(p);
+		if (lim.length && n > 1) { n = 1; log(PN[p] + "：ドローフェイズは1枚まで（" + lim.join("・") + "）", p); }
+		P.drawLimit = false;
 		var got = drawN(p, n);
 		log(PN[p] + "：ドローフェイズ　" + got + "枚引く", p);
 		return enterPhase("ENER");
@@ -610,6 +703,12 @@ function enterPhase(ph){
 		return finishTurn();
 	}
 	log(PN[p] + "：" + PH_NAME[ph] + "フェイズ", ph === "ARTS2" ? opp(p) : p);
+}
+/* ---- 「次のドローフェイズは1枚まで」：牌組右鍵選單手動設定（抽完自動解除） ---- */
+function drawLimitReasons(p){ return S.P[p].drawLimit ? ["手動設定"] : []; }
+function setDrawLimit(p, why, on){
+	S.P[p].drawLimit = on !== false; S.P[p].drawLimitWhy = why;
+	log(PN[p] + "：次のドローフェイズは" + (S.P[p].drawLimit ? "1枚まで（" + why + "）" : "通常どおり"), p);
 }
 function finishTurn(){
 	S.pending = null;
@@ -835,7 +934,7 @@ function payCost(p, cost, title, onPaid){
 		var h = '<div class="costline">コスト：' + costHtml(cost) + '　選択 ' + sel.length + ' / ' + total + '</div><div class="pick">';
 		S.P[p].ener.forEach(function(u){
 			var r = CR(u);
-			h += '<div class="pc' + (sel.indexOf(u) >= 0 ? " on" : "") + '" data-u="' + u + '"><img src="' + esc(r[SRC]) + '"><span class="cl">' + colorsOf(r).map(function(c){ return '<span class="dot" style="background:' + COL_HEX[c] + '"></span>'; }).join("") + (isMulti(r) ? '<b style="font-size:10px;background:#fff;border-radius:4px;padding:0 3px">MULTI</b>' : '') + '</span>' + esc(r[NAME]) + '</div>';
+			h += '<div class="pc' + (sel.indexOf(u) >= 0 ? " on" : "") + '" data-u="' + u + '">' + imgTag(r[ID], 96) + '<span class="cl">' + colorsOf(r).map(function(c){ return '<span class="dot" style="background:' + COL_HEX[c] + '"></span>'; }).join("") + (isMulti(r) ? '<b style="font-size:10px;background:#fff;border-radius:4px;padding:0 3px">MULTI</b>' : '') + '</span>' + esc(r[NAME]) + '</div>';
 		});
 		h += '</div>';
 		showModal(PN[p] + "：" + title, h, [
@@ -890,7 +989,7 @@ function openPendingModal(){
 	}
 	if (pd.type === "lb") {
 		var r = CR(pd.lb.uid);
-		showModal(PN[pd.p] + "：ライフバースト", '<div style="display:flex;gap:14px"><img src="' + esc(r[SRC]) + '" style="width:150px;border-radius:9px"><div style="font-size:13px;line-height:1.6"><b>' + esc(r[NAME]) + '</b><br>' + txt(r) + '</div></div>', [
+		showModal(PN[pd.p] + "：ライフバースト", '<div style="display:flex;gap:14px">' + imgTag(r[ID], 150) + '<div style="font-size:13px;line-height:1.6"><b>' + esc(r[NAME]) + '</b><br>' + txt(r) + '</div></div>', [
 			{label: "発動しない", fn: function(){ doLB(false); }},
 			{label: "発動する（効果は手動で処理）", cls: "pri", fn: function(){ doLB(true); }}
 		]);
@@ -912,7 +1011,7 @@ function openPendingModal(){
 		render(); draw2(); return;
 	}
 }
-function pickCard(u, on){ var r = CR(u); return '<div class="pc' + (on ? " on" : "") + '" data-u="' + u + '" data-uid="' + u + '"><img src="' + esc(r[SRC]) + '">' + esc(r[NAME]) + '</div>'; }
+function pickCard(u, on){ var r = CR(u); return '<div class="pc' + (on ? " on" : "") + '" data-u="' + u + '" data-uid="' + u + '">' + imgTag(r[ID], 96) + esc(r[NAME]) + '</div>'; }
 function bindPick(fn){ document.querySelectorAll("#mB .pc").forEach(function(el){ el.onclick = function(){ fn(+el.dataset.u); }; }); }
 
 /* ---------- modal ---------- */
@@ -985,9 +1084,9 @@ function visibleTo(u, zone, owner){
 }
 var CWW = 76, CHH = 106;
 function cardHtml(u, x, y, opts){
-	var c = C(u), r = CR(u), show = opts.show, cls = "card" + (show ? "" : " back") + (c.down ? " down" : "") + (c.frozen ? " frozen" : "") + (opts.act ? " act" : "") + (UI.sel && UI.sel.uid === u ? " sel" : "");
+	var c = C(u), r = CR(u), show = opts.show, cls = "card" + (show ? (isLandId(c.id) ? " land" : "") : " back" + (isPieceR(r) ? " pback land" : slotOf(r) !== "s" ? " lback" : "")) + (c.down ? " down" : "") + (c.frozen ? " frozen" : "") + (opts.act ? " act" : "") + (UI.sel && UI.sel.uid === u ? " sel" : "");
 	var h = '<div class="' + cls + '" data-uid="' + u + '" data-name="' + esc(show ? r[NAME] : "") + '" style="left:' + x + 'px;top:' + y + 'px;z-index:' + (opts.z || 1) + '">';
-	if (show) h += '<img src="' + esc(r[SRC]) + '" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">';
+	if (show) h += '<img src="' + esc(imgSrc(c.id)) + '"' + (ROT_IDS[c.id] ? ' class="exifrot"' : '') + ' onerror="this.parentNode.classList.add(\'noimg\');this.remove()">';
 	if (opts.pw != null) { var base = parseInt(r[POWER], 10) || 0, d = opts.pw - base; h += '<span class="pw' + (d > 0 ? " up" : d < 0 ? " dn" : "") + '">' + opts.pw + '</span>'; }
 	if (opts.under) h += '<span class="under">+' + opts.under + '</span>';
 	return h + '</div>';
@@ -1008,7 +1107,11 @@ function render(){
 		// cards
 		var place = function(k, list){
 			var r = zrect(k, mine);
-			list.forEach(function(it){ html += cardHtml(it.u, r.x + it.x, r.y + it.y, it.o); });
+			list.forEach(function(it){
+				// 横向きのカードは中心をそろえる
+				var land = it.o.show ? isLandId(C(it.u).id) : isPieceR(CR(it.u)), dx = land ? (CWW - CHH) / 2 : 0, dy = land ? (CHH - CWW) / 2 : 0;
+				html += cardHtml(it.u, r.x + it.x + dx, r.y + it.y + dy, it.o);
+			});
 		};
 		// ener：縦に重ねる
 		(function(){
@@ -1045,11 +1148,12 @@ function render(){
 		html += '<div class="zone" style="left:' + ri.x + 'px;top:' + ri.y + 'px;width:' + ri.w + 'px;height:' + ri.h + 'px;padding:8px 10px;font-size:12px;line-height:1.7">' +
 			'<span class="ptag p' + p + '">' + PN[p] + '</span> ' + (S.tp === p ? '<b style="color:#ff8f00">● ターン</b>' : '') + '<br>' +
 			'<span style="color:#555;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + esc(P.name) + '</span>' +
-			(OPPCUT && !mine ? '手札 <b>' + P.hand.length + '</b>　' : '') + 'Lv <b>' + centerLv(p) + '</b>　リミット <b>' + fieldLvSum(p, -1) + ' / ' + limitOf(p) + '</b><br>' +
+			(OPPCUT && !mine ? '手札 <b>' + P.hand.length + '</b>　' : '') + 'Lv <b>' + centerLv(p) + '</b>　リミット <b>' + fieldLvSum(p, -1) + ' / ' + limitOf(p) + '</b>' + (limitMod(p) ? '<span style="color:' + (limitMod(p) > 0 ? '#16a34a' : '#dc2626') + ';font-weight:bold">（' + (limitMod(p) > 0 ? '+' : '') + limitMod(p) + '）</span>' : '') + '<br>' +
+			(P.drawLimit ? '<b style="color:#dc2626">次のドロー1枚まで</b><br>' : '') +
 			'コイン <b>' + P.coins + '</b> <button class="btn" style="padding:0 6px" onclick="coin(' + p + ',-1)">－</button><button class="btn" style="padding:0 6px" onclick="coin(' + p + ',1)">＋</button></div>';
 		html += '</div>';
 	});
-	html += '<div style="position:absolute;left:' + LAY.life.x + 'px;top:' + (HH - OPPCUT + 3) + 'px;width:' + LAY.life.w + 'px;height:14px;border-radius:7px;background:var(--rainbow);opacity:.5"></div>';
+	html += '<div style="position:absolute;left:' + LAY.life.x + 'px;top:' + (HH - OPPCUT + 3) + 'px;width:' + LAY.life.w + 'px;height:6px;margin-top:4px;border-radius:3px;background:#c5cbd9"></div>';
 	document.getElementById("board").innerHTML = html;
 	// top bar / action bar
 	document.getElementById("turnInfo").innerHTML = S.turn ? 'ターン ' + S.turn + '　<span class="ptag p' + S.tp + '">' + PN[S.tp] + '</span> のターン' : '準備中';
@@ -1172,7 +1276,7 @@ function openLdeck(p){
 	var h = '<div class="pick">';
 	S.P[p].ldeck.forEach(function(u){
 		var a = ldeckAction(p, u), r = CR(u);
-		h += '<div class="pc' + (a ? "" : " dis") + '" data-u="' + u + '" data-uid="' + u + '"><img src="' + esc(r[SRC]) + '">' + esc(r[NAME]) + (a ? '<br><b style="color:#16a34a">' + a.label + '</b>' : '<br><span style="color:#aaa">' + esc(r[TIMING] || rType(r)) + '</span>') + '</div>';
+		h += '<div class="pc' + (a ? "" : " dis") + '" data-u="' + u + '" data-uid="' + u + '">' + imgTag(r[ID], 96) + esc(r[NAME]) + (a ? '<br><b style="color:#16a34a">' + a.label + '</b>' : '<br><span style="color:#aaa">' + esc(r[TIMING] || rType(r)) + '</span>') + '</div>';
 	});
 	showModal(PN[p] + "：ルリグデッキ", h + '</div>' + (S.P[p].ldeck.length ? "" : "（空）"), [{label: "とじる", fn: closeModal}]);
 	bindPick(function(u){ var a = ldeckAction(p, u); if (!a) return toast("今は使えません"); closeModal(); a.fn(); });
@@ -1199,7 +1303,7 @@ function previewHtml(u, fromModal){
 	[[TYPE, ""], [CLASS, ""], [COLOR, "色:"], [LEVEL, "Lv"], [LIMIT, "リミット"], [POWER, "パワー"], [COST, "コスト"], [TIMING, ""]].forEach(function(m){ if (r[m[0]]) meta.push(m[1] + r[m[0]]); });
 	if (hasLB(r)) meta.push("LB");
 	var pw = L && L.zone === "signi" ? '<div style="font-weight:bold;color:#16a34a">現在のパワー ' + power(u) + '</div>' : "";
-	return '<img src="' + esc(r[SRC]) + '" onerror="this.style.display=\'none\'"><div class="nm">' + esc(r[NAME]) + '</div><div class="mt"><span class="ptag p' + c.owner + '">' + PN[c.owner] + '</span> ' + esc(c.id) + '　' + esc(meta.join(" / ")) + '</div>' + pw + '<div class="tx">' + txt(r) + '</div>';
+	return '<div class="pvimg">' + imgTag(r[ID], 180, 'onerror="this.style.display=\'none\'"') + '</div><div class="nm">' + esc(r[NAME]) + '</div><div class="mt"><span class="ptag p' + c.owner + '">' + PN[c.owner] + '</span> ' + esc(c.id) + '　' + esc(meta.join(" / ")) + '</div>' + pw + '<div class="tx">' + txt(r) + '</div>';
 }
 function showSheet(u, fromModal){
 	var sh = document.getElementById("sheet");
@@ -1275,7 +1379,15 @@ function cardMenu(u, x, y){
 	}
 	if (L.zone === "lrig" && L.top) {
 		it.push([c.down ? "アップ" : "ダウン", function(){ c.down = !c.down; log(PN[o] + "：（手動）" + r[NAME] + (c.down ? " をダウン" : " をアップ"), o); }]);
-		it.push(["-"]);
+		if (L.slot === 1) {
+			it.push("-");
+			it.push(["リミット +1（次の自分のエナフェイズ終了時まで）", function(){ addLimitMod(o, 1, "ener"); }]);
+			it.push(["リミット −1（次の自分のエナフェイズ終了時まで）", function(){ addLimitMod(o, -1, "ener"); }]);
+			it.push(["リミット +1（持続）", function(){ addLimitMod(o, 1, "perm"); }]);
+			it.push(["リミット −1（持続）", function(){ addLimitMod(o, -1, "perm"); }]);
+			if ((S.P[o].limMods || []).length) it.push(["リミット修正をすべて解除", function(){ clearLimitMods(o); }]);
+		}
+		it.push("-");
 	}
 	if (L.zone !== "hand") it.push(mv(u, "hand", "top", "手札へ"));
 	if (L.zone !== "trash" && L.zone !== "lrig") it.push(mv(u, "trash", "top", "トラッシュへ"));
@@ -1292,6 +1404,7 @@ function cardMenu(u, x, y){
 function zoneMenu(p, k, x, y){
 	var P = S.P[p], it = [];
 	if (k === "deck") {
+		it.push([P.drawLimit ? "次のドローフェイズの1枚制限を解除" : "次のドローフェイズは1枚まで（手動）", function(){ setDrawLimit(p, "手動", !P.drawLimit); }]);
 		it.push(["1枚引く", function(){ drawN(p, 1); log(PN[p] + "：（手動）1枚引く", p); }]);
 		it.push(["エナチャージ1（デッキの上から）", function(){ enerFromDeck(p, 1); log(PN[p] + "：（手動）【エナチャージ1】", p); }]);
 		it.push(["一番上をトラッシュへ", function(){ var u = topOf(P.deck); if (u != null) { moveTo(u, {p: p, zone: "trash"}); log(PN[p] + "：（手動）デッキの一番上をトラッシュへ（" + CR(u)[NAME] + "）", p); } }]);
@@ -1317,7 +1430,7 @@ function peek(p, n){
 	var top = S.P[p].deck.slice(-n).reverse();
 	setTimeout(function(){
 		var h = '<div style="font-size:12px;color:#777;margin-bottom:6px">左が一番上。右クリックで移動できます。</div><div class="pick">';
-		top.forEach(function(u){ var r = CR(u); h += '<div class="pc" data-uid="' + u + '"><img src="' + esc(r[SRC]) + '">' + esc(r[NAME]) + '</div>'; });
+		top.forEach(function(u){ var r = CR(u); h += '<div class="pc" data-uid="' + u + '">' + imgTag(r[ID], 96) + esc(r[NAME]) + '</div>'; });
 		showModal(PN[p] + "：デッキの上から" + n + "枚", h + '</div>', [{label: "とじる", fn: closeModal}]);
 		log(PN[p] + "：（手動）デッキの上から " + n + " 枚を見る", p);
 	}, 0);
@@ -1354,11 +1467,38 @@ var RULES_HTML =
 	'・アタック：アーツ（攻撃側）→防御側アーツ→シグニアタック→ルリグアタック。正面のシグニとバトル（パワーが同じ以上なら相手をバニッシュ＝エナゾーンへ）、正面にいなければダメージ。ルリグのアタックは【ガード】で防げる。<br>' +
 	'・ダメージ：ライフクロスをクラッシュしてチェックゾーンへ、ライフバーストを発動するか確認、その後エナゾーンへ。ライフクロスが0枚のときにダメージを受けると敗北。<br>' +
 	'・リフレッシュ：デッキが0枚になったらトラッシュをシャッフルしてデッキにし、ライフクロス1枚をトラッシュへ。<br>' +
+	'・リミット：中心分身を右クリック（長按）で ±1 できる。「次の自分のエナフェイズ終了時まで」は自動で元に戻る。<br>' +
 	'・エンド：手札が' + HAND_MAX + '枚を超えていたら捨てる。「ターン終了時まで」のパワー修正をリセット。<br>' +
 	'・コストの支払い：エナゾーンから自動で候補を選択（変更可）。色・多色・【マルチエナ】を判定。<br>' +
 	'<h3>手動で処理すること</h3>' +
 	'カードの効果（【出】【自】【起】【常】、スペル・アーツ・ピース・ライフバーストの効果など）は自動では処理しません。効果を使うときは「処理おわり」を押すまでの間に、カードやゾーンを<b>右クリック</b>して手動で操作します（移動・ダウン・凍結・バニッシュ・パワー修正・ドロー・エナチャージなど）。<br>' +
 	'<b>Ctrl+Z</b> でひとつ前に戻せます。';
+
+/* ---------- PWA：手機開啟時提示安裝 ---------- */
+var installEvt = null;
+function isStandalone(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function installDismissed(){ try { var t = +localStorage.getItem("WXB_INSTALL_DISMISS") || 0; return Date.now() - t < 14 * 864e5; } catch(e) { return false; } }
+function dismissInstall(){ document.getElementById("installBar").classList.remove("on"); try { localStorage.setItem("WXB_INSTALL_DISMISS", String(Date.now())); } catch(e) {} }
+function showInstall(){
+	if (isStandalone() || installDismissed() || !isPhone() || !/^https?:$/.test(location.protocol)) return;
+	var msg = document.getElementById("installMsg"), goBtn = document.getElementById("installGo");
+	if (installEvt) { msg.textContent = "ホーム画面から全画面ですぐに対戦できます"; goBtn.style.display = ""; }
+	else if (isIOS()) { msg.innerHTML = "Safari の<b>共有ボタン</b>（□↑）→「<b>ホーム画面に追加</b>」"; goBtn.style.display = "none"; }
+	else { msg.innerHTML = "ブラウザのメニュー（⋮）→「<b>ホーム画面に追加</b>」または「アプリをインストール」"; goBtn.style.display = "none"; }
+	document.getElementById("installBar").classList.add("on");
+}
+function doInstall(){
+	if (!installEvt) return;
+	installEvt.prompt();
+	installEvt.userChoice.then(function(r){ if (r && r.outcome === "accepted") document.getElementById("installBar").classList.remove("on"); else dismissInstall(); installEvt = null; });
+}
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); installEvt = e; showInstall(); });
+window.addEventListener("appinstalled", function(){ document.getElementById("installBar").classList.remove("on"); });
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+	navigator.serviceWorker.register("battle_sw.js", {scope: "./battle"}).catch(function(){});
+}
+setTimeout(showInstall, 1500);
 
 /* ---------- init ---------- */
 setLayout(false);
