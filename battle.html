@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIXOSS バトル（DIVA）</title>
+<script src="js/card_info.js"></script>
+<style>
+:root{
+	--bg:#eef1f7; --panel:#ffffff; --ink:#1b2130; --muted:#7a8296; --line:#dfe3ec;
+	--accent:#5b6cff; --accent2:#ff5c8a; --gold:#ffb300;
+	--p0:#3d7bff; --p1:#ff4d6d;
+	--white:#f3f0e6; --red:#ef4444; --blue:#3b82f6; --green:#22c55e; --black:#6b4bb8; --none:#9ca3af;
+	--rainbow:linear-gradient(90deg,#ef4444,#f59e0b,#eab308,#22c55e,#3b82f6,#6366f1,#a855f7);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Meiryo","Microsoft JhengHei",sans-serif;font-size:14px}
+body{overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+.screen{position:absolute;inset:0;display:none;overflow:auto}
+.screen.on{display:block}
+.hdr{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:3px solid transparent;border-image:var(--rainbow) 1;position:sticky;top:0;z-index:20}
+.hdr h1{margin:0;font-size:24px;font-style:italic;font-weight:900;letter-spacing:1px}
+.hdr .sub{font-size:11px;color:var(--muted)}
+.back{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px;font-weight:bold}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+/* ---------- home ---------- */
+.logo{text-align:center;padding:40px 0 18px}
+.logo .tag{display:inline-block;background:#111;color:#fff;font-size:12px;font-weight:bold;padding:3px 14px;border-radius:4px;transform:skewX(-10deg)}
+.logo h1{margin:10px 0 4px;font-size:64px;font-style:italic;font-weight:900;letter-spacing:2px;line-height:1}
+.logo .bar{height:6px;width:420px;max-width:80%;margin:6px auto 10px;background:var(--rainbow);border-radius:3px}
+.logo .s{letter-spacing:6px;font-weight:bold;color:#333}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:760px;margin:20px auto}
+.tile{position:relative;overflow:hidden;border:none;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(30,40,80,.12);padding:22px 22px 20px;text-align:left;min-height:110px;transition:transform .12s}
+.tile:hover{transform:translateY(-3px)}
+.tile b{display:block;font-size:26px;font-style:italic;font-weight:900}
+.tile span{font-size:12px;color:var(--muted)}
+.tile::after{content:"";position:absolute;right:-30px;top:0;bottom:0;width:90px;transform:skewX(-14deg);background:var(--c,#5b6cff)}
+.tile.big{grid-column:1/-1;min-height:150px}
+.tile.big b{font-size:44px}
+.tile.small{min-height:70px;padding:16px 20px}
+.tile.small b{font-size:17px}
+/* ---------- deck list ---------- */
+.sec{margin:26px 0 10px;font-weight:bold;font-size:13px;color:#444}
+.sec small{color:var(--muted);font-weight:normal;margin-left:6px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.dcard{background:#fff;border-radius:14px;box-shadow:0 4px 12px rgba(30,40,80,.1);padding:10px;cursor:pointer;position:relative;transition:transform .12s}
+.dcard:hover{transform:translateY(-2px)}
+.dcard img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px;background:#ddd}
+.dcard .nm{font-weight:bold;font-size:13px;margin:6px 0 4px;min-height:34px}
+.dcard .meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+.pill{display:inline-block;background:#111;color:#fff;border-radius:999px;padding:1px 9px;font-size:10px;font-weight:bold}
+.pill.my{background:var(--accent)}
+.dcard .ops{display:flex;gap:4px;margin-top:6px}
+.dcard .ops button,.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:bold}
+.btn.pri{background:#111;color:#fff;border-color:#111}
+.btn.acc{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:#c62828}
+.newdeck{display:flex;align-items:center;justify-content:center;min-height:200px;border:2px dashed #c5cbe0;background:transparent;box-shadow:none;font-weight:bold;color:#555}
+/* ---------- builder ---------- */
+#scBuild{display:none;flex-direction:column}
+#scBuild.on{display:flex}
+.bfilter{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);align-items:center}
+.bfilter input,.bfilter select{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;background:#f6f7fb}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-weight:bold;font-size:12px}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.chip.col{width:34px;padding:4px 0;text-align:center}
+.bbody{flex:1;display:flex;min-height:0}
+.bres{flex:1;overflow:auto;padding:12px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;align-content:start}
+.bc{position:relative;cursor:pointer;text-align:center}
+.bc img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:7px;background:#ddd;display:block;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.bc .n{font-size:10px;line-height:1.25;max-height:26px;overflow:hidden;color:#555;margin-top:3px}
+.bc .x{position:absolute;right:4px;top:4px;background:var(--accent2);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-weight:bold}
+.bc:hover img{outline:3px solid var(--accent)}
+.bside{width:380px;flex:none;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.bside .bh{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.bside .bh input{flex:1;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:bold}
+.bside .lst{flex:1;overflow:auto;padding:8px 12px}
+.bside .grp{font-size:12px;font-weight:bold;margin:8px 0 4px;display:flex;justify-content:space-between}
+.bside .grp .ok{color:#16a34a}.bside .grp .ng{color:#dc2626}
+.row{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:6px;cursor:pointer;font-size:12px}
+.row:hover{background:#f1f3fa}
+.row img{width:30px;height:42px;object-fit:cover;border-radius:3px}
+.row .c{width:22px;text-align:center;font-weight:bold}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .lv{color:var(--muted);font-size:11px}
+.bfoot{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap}
+.bfoot .warn{width:100%;font-size:11px;color:#dc2626;background:#fff0f2;border-radius:6px;padding:4px 8px;display:none}
+/* ---------- setup ---------- */
+.setup{max-width:760px;margin:24px auto;background:#fff;border-radius:16px;box-shadow:0 6px 18px rgba(30,40,80,.12);padding:22px}
+.setup h2{margin:0 0 12px;font-style:italic;font-weight:900}
+.setup .pl{display:flex;align-items:center;gap:10px;margin:10px 0}
+.setup select{flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:14px}
+.ptag{display:inline-block;color:#fff;font-weight:900;border-radius:6px;padding:2px 8px;font-size:12px}
+.ptag.p0{background:var(--p0)}.ptag.p1{background:var(--p1)}
+.opt{margin:12px 0;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.codein{display:none;width:100%;height:90px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;margin:0 0 8px}
+.startbtn{display:block;width:100%;margin-top:16px;padding:14px;border:none;border-radius:12px;background:#111;color:#fff;font-size:20px;font-weight:900;font-style:italic}
+/* ---------- battle ---------- */
+#scBattle{background:radial-gradient(ellipse at 50% 50%,#ffffff 0%,#e7ebf5 70%);overflow:hidden}
+#bTop{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#fff;border-bottom:3px solid transparent;border-image:var(--rainbow) 1;z-index:30}
+#bTop .t{font-weight:900;font-style:italic}
+#bMain{position:absolute;left:0;right:0;top:44px;bottom:0;display:flex}
+#boardWrap{flex:1;position:relative;min-width:0}
+#board{position:absolute;left:0;top:0;width:1180px;height:900px;transform-origin:0 0}
+#bSide{width:330px;flex:none;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0}
+.pv{background:#fff;border-radius:12px;box-shadow:0 3px 10px rgba(30,40,80,.1);padding:10px;overflow:auto;flex:1;min-height:150px;font-size:12px;line-height:1.55}
+.pv img{display:block;width:180px;margin:0 auto 6px;border-radius:9px}
+.pv .nm{font-weight:900;font-size:14px}
+.pv .mt{color:var(--muted);font-size:11px;margin:2px 0 6px}
+.pv .tx img{display:inline;width:auto;height:15px;margin:0;border-radius:0}
+.log{background:#fff;border-radius:12px;box-shadow:0 3px 10px rgba(30,40,80,.1);padding:8px 10px;overflow:auto;height:200px;flex:none;font-size:11px;color:#555}
+.log .l0{color:#1d4ed8}.log .l1{color:#be123c}.log .sys{color:#111;font-weight:bold}
+/* half board */
+.half{position:absolute;left:0;width:1180px;height:440px}
+.half.top{top:0}.half.bot{top:460px}
+.zone{position:absolute;border-radius:10px;background:rgba(255,255,255,.65);border:1px solid #d4d9e6}
+.zone .zl{position:absolute;left:8px;top:4px;font-size:10px;font-weight:bold;color:#7a8296;letter-spacing:1px;pointer-events:none}
+.zone .zc{position:absolute;right:6px;top:4px;font-size:11px;font-weight:bold;background:#1b2130;color:#fff;border-radius:999px;padding:0 7px;pointer-events:none}
+.half.mine .zone{border-color:#bcd0ff}
+.half.theirs .zone{border-color:#ffc4cf}
+.zone.hot{outline:3px solid var(--gold);outline-offset:-2px;background:rgba(255,236,170,.6);cursor:pointer}
+.card{position:absolute;width:76px;height:106px;border-radius:6px;background:#2b3245 center/cover;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .15s,left .15s,top .15s}
+.card img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block;pointer-events:none}
+.card.down{transform:rotate(90deg)}
+.card.back{background:linear-gradient(135deg,#1b2a55,#3b2a6b);border:2px solid #fff}
+.card.back::after{content:"W";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-style:italic;font-size:26px;opacity:.8}
+.card.noimg::before{content:attr(data-name);position:absolute;inset:4px;font-size:10px;color:#fff;overflow:hidden;z-index:1}
+.card.sel{outline:3px solid var(--gold);outline-offset:1px}
+.card.act{outline:3px solid #22c55e;outline-offset:1px;cursor:pointer}
+.card.act:hover{transform:translateY(-6px)}
+.card.act.down:hover{transform:rotate(90deg) translateX(-6px)}
+.card.frozen::after{content:"凍結";position:absolute;inset:0;border-radius:6px;background:rgba(120,200,255,.5);color:#003;font-weight:900;display:flex;align-items:center;justify-content:center}
+.pw{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:#111;color:#fff;font-weight:900;font-size:12px;border-radius:999px;padding:0 8px;z-index:3;white-space:nowrap;pointer-events:none}
+.pw.up{background:#16a34a}.pw.dn{background:#dc2626}
+.under{position:absolute;left:-4px;top:-6px;background:#555;color:#fff;font-size:10px;border-radius:999px;padding:0 5px;z-index:3;pointer-events:none}
+.stat{position:absolute;font-size:12px;font-weight:bold}
+/* action bar */
+#actBar{position:absolute;left:12px;right:12px;bottom:10px;height:auto;display:flex;align-items:center;gap:8px;z-index:25;pointer-events:none}
+#actBar > *{pointer-events:auto}
+#phaseBox{background:#111;color:#fff;border-radius:12px;padding:8px 14px;font-weight:900;font-style:italic;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+#phaseBox small{display:block;font-style:normal;font-weight:normal;font-size:10px;opacity:.75}
+#hint{flex:1;background:#fff;border-radius:12px;padding:8px 12px;box-shadow:0 4px 12px rgba(0,0,0,.12);font-size:13px}
+.bigbtn{border:none;border-radius:12px;padding:10px 18px;font-weight:900;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.18);background:#fff}
+.bigbtn.go{background:var(--accent);color:#fff}
+.bigbtn.end{background:#111;color:#fff}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(10,14,30,.45);display:none;align-items:center;justify-content:center;z-index:100}
+#modal .box{background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(980px,94vw);max-height:90vh;display:flex;flex-direction:column;min-width:360px}
+#modal .mh{padding:14px 18px 6px;font-weight:900;font-size:17px}
+#modal .mb{padding:6px 18px 10px;overflow:auto}
+#modal .mf{padding:10px 18px 14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick .pc{position:relative;width:96px;cursor:pointer;text-align:center;font-size:10px;color:#555}
+.pick .pc img{width:96px;height:134px;object-fit:cover;border-radius:7px;display:block;background:#ddd}
+.pick .pc.on img{outline:4px solid var(--gold)}
+.pick .pc.dis{opacity:.35;cursor:not-allowed}
+.pick .pc .cl{position:absolute;left:4px;top:4px;display:flex;gap:2px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-1px}
+.costline{margin:4px 0 10px;font-weight:bold}
+#ctx{position:fixed;z-index:120;max-height:80vh;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px 0;min-width:190px;display:none}
+#ctx .h{padding:4px 12px;font-weight:bold;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);margin-bottom:2px}
+#ctx .i{padding:5px 14px;cursor:pointer;font-size:13px}
+#ctx .i:hover{background:#eef1ff}
+#ctx .s{border-top:1px solid var(--line);margin:3px 0}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:rgba(17,17,17,.9);color:#fff;padding:8px 18px;border-radius:999px;font-weight:bold;z-index:130;opacity:0;transition:opacity .2s;pointer-events:none}
+#winBox{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:rgba(255,255,255,.6)}
+#winBox div{background:#111;color:#fff;font-size:44px;font-weight:900;font-style:italic;padding:24px 50px;border-radius:20px;text-align:center}
+#winBox small{display:block;font-size:14px;font-style:normal;margin-top:10px}
+.rules{line-height:1.8;background:#fff;border-radius:14px;padding:18px 22px;box-shadow:0 4px 12px rgba(30,40,80,.1)}
+.rules h3{margin:16px 0 4px;font-style:italic}
+#board{transition:none}
+.phoneonly{display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:110;transform:translateY(105%);transition:transform .2s;pointer-events:none}
+#sheet.open{transform:none;pointer-events:auto}
+#sheet .sh{background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:12px 14px 18px;max-height:62vh;overflow:auto}
+#sheet .pv img{width:140px;float:left;margin:0 10px 6px 0}
+/* ---------- 手機 ---------- */
+@media (max-width: 900px), (pointer: coarse) {
+	.phoneonly{display:inline-block}
+	.wide{display:none}
+	#bTop{gap:6px;padding:0 8px}
+	#bSide{position:fixed;right:0;top:44px;bottom:0;width:min(330px,88vw);z-index:40;background:rgba(238,241,247,.97);box-shadow:-6px 0 20px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .2s}
+	#bSide.open{transform:none}
+	#bSide .pv{display:none}
+	#bSide .log{flex:1;height:auto}
+	#actBar{left:6px;right:6px;bottom:6px;gap:6px;flex-wrap:wrap}
+	#phaseBox{padding:6px 10px;font-size:13px}
+	#hint{font-size:12px;padding:6px 10px;min-width:0}
+	.bigbtn{padding:8px 12px;font-size:13px}
+	#actBtns{flex-wrap:wrap}
+	.card.act:hover{transform:none}
+	.pick .pc{width:74px}
+	.pick .pc img{width:74px;height:103px}
+	#modal .box{min-width:0;width:94vw}
+	#ctx .i{padding:9px 16px;font-size:14px}
+	.logo h1{font-size:40px}
+	.tiles{grid-template-columns:1fr}
+	.tile.big b{font-size:32px}
+	.setup{margin:12px;padding:16px}
+}
+@media (max-width: 900px), (pointer: coarse) {
+	#turnInfo{font-size:12px;white-space:nowrap}
+	#bTop .btn,#bTop label{white-space:nowrap;padding:4px 8px}
+	#bTop .back{flex:none}
+}
+@media (max-width: 520px) {
+	#hint{flex-basis:100%;order:3;font-size:11px;padding:5px 8px;max-height:44px;overflow:auto}
+	#phaseBox{padding:4px 9px;font-size:12px}
+	.bigbtn{padding:6px 10px;font-size:12px}
+	#actBar{bottom:4px;gap:4px}
+}
+/* 手機橫拿：操作列放右側直排 */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+	#bTop{height:36px}
+	#bMain{top:36px}
+	#actBar{left:auto;right:6px;top:6px;bottom:6px;width:150px;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+	#actBtns{flex-direction:column}
+	#hint{flex:1;overflow:auto;font-size:11px}
+	#phaseBox{text-align:center}
+	.bigbtn{width:100%}
+}
+</style>
+</head>
+<body>
+<!-- ================= HOME ================= -->
+<div class="screen on" id="scHome">
+	<div class="wrap">
+		<div class="logo">
+			<span class="tag">ファンメイド・非公式</span>
+			<h1>WIXOSS BATTLE</h1>
+			<div class="bar"></div>
+			<div class="s">DIVA　ひとり対戦シミュレーター</div>
+		</div>
+		<div class="tiles">
+			<button class="tile big" style="--c:#5b6cff" onclick="go('setup')"><b>ひとりで対戦</b><span>P1／P2 を自分で操作する左右手対戦。ルールの基本処理は自動、カードの効果は手動。</span></button>
+			<button class="tile" style="--c:#a855f7" onclick="location.href='index.html'"><b>デッキ</b><span>デッキエディタで組んで保存したデッキを使えます</span></button>
+			<button class="tile" style="--c:#22c55e" onclick="go('rules')"><b>ルール</b><span>このシミュレーターが自動で処理すること</span></button>
+			<button class="tile small" style="--c:#f59e0b" onclick="location.href='simulator.html'"><b>フリー盤面（simulator）</b><span>ルール処理なしで自由に動かす</span></button>
+		</div>
+	</div>
+</div>
+
+<!-- ================= SETUP ================= -->
+<div class="screen" id="scSetup">
+	<div class="hdr"><button class="back" onclick="go('home')">‹</button><h1>ひとりで対戦</h1><span class="sub">左右手</span></div>
+	<div class="setup">
+		<h2>デッキをえらぶ</h2>
+		<div class="pl"><span class="ptag p0">P1</span><select id="sDeck0"></select></div>
+		<textarea id="sCode0" class="codein" placeholder="デッキエディタの Deck Code（ldeck / pdeck / adeck / sdeck）"></textarea>
+		<div class="pl"><span class="ptag p1">P2</span><select id="sDeck1"></select></div>
+		<textarea id="sCode1" class="codein" placeholder="デッキエディタの Deck Code（ldeck / pdeck / adeck / sdeck）"></textarea>
+		<div class="opt"><b>先攻</b>
+			<label><input type="radio" name="sFirst" value="r" checked> ランダム</label>
+			<label><input type="radio" name="sFirst" value="0"> P1</label>
+			<label><input type="radio" name="sFirst" value="1"> P2</label>
+		</div>
+		<div class="opt">
+			<label><input type="checkbox" id="sHide" checked> 相手の手札をふせる（ターンプレイヤー側だけ表示）</label>
+		</div>
+		<div class="opt">
+			<label><input type="checkbox" id="sMull" checked> マリガン（引き直し）をする</label>
+		</div>
+		<button class="startbtn" onclick="startFromSetup()">対戦スタート</button>
+		<div id="sErr" style="color:#dc2626;margin-top:8px;font-weight:bold"></div>
+	</div>
+</div>
+
+<!-- ================= RULES ================= -->
+<div class="screen" id="scRules">
+	<div class="hdr"><button class="back" onclick="go('home')">‹</button><h1>ルール</h1><span class="sub">このシミュレーターの自動処理</span></div>
+	<div class="wrap"><div class="rules" id="rulesBody"></div></div>
+</div>
+
+<!-- ================= BATTLE ================= -->
+<div class="screen" id="scBattle">
+	<div id="bTop">
+		<button class="back" style="width:32px;height:32px" onclick="quitBattle()">‹</button>
+		<span class="t wide">WIXOSS BATTLE</span>
+		<span id="turnInfo" style="font-weight:bold"></span>
+		<span style="flex:1"></span>
+		<button class="btn" onclick="undo()" title="Ctrl+Z">↶<span class="wide"> もどす</span></button>
+		<button class="btn phoneonly" onclick="toggleLog()">ログ</button>
+		<label style="font-size:12px"><input type="checkbox" id="optHide" onchange="S.hideOpp=this.checked;render()"><span class="wide"> 相手の手札を</span>ふせる</label>
+		<button class="btn" onclick="showRulesModal()">？</button>
+	</div>
+	<div id="bMain">
+		<div id="boardWrap">
+			<div id="board"></div>
+			<div id="actBar"><div id="phaseBox"></div><div id="hint"></div><span id="actBtns" style="display:flex;gap:8px"></span></div>
+			<div id="winBox"><div id="winText"></div></div>
+		</div>
+		<div id="bSide">
+			<div class="pv" id="pv"><div style="color:var(--muted)">カードにマウスをのせると詳細を表示</div></div>
+			<div class="log" id="log"></div>
+		</div>
+	</div>
+</div>
+
+<div id="sheet" onclick="if(event.target===this||event.target.id==='sheetClose')hideSheet()"><div class="sh"><button id="sheetClose" class="btn" style="float:right">✕</button><div id="sheetBody" class="pv" style="box-shadow:none;padding:0"></div></div></div>
+<div id="modal"><div class="box"><div class="mh" id="mH"></div><div class="mb" id="mB"></div><div class="mf" id="mF"></div></div></div>
+<div id="ctx"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* =====================================================================
+   WIXOSS BATTLE（DIVA）— 左右手對戰
+   第一層：規則流程自動化（フェイズ、ドロー、エナ、グロウ、コスト支払い、
+           シグニ配置のレベル／リミット、アタック、バトル、ガード、クラッシュ、
+           ライフバースト確認、リフレッシュ、手札上限、勝敗）
+   カードの効果は手動（右クリックメニューで操作）
+   ===================================================================== */
+if (typeof cardData === "undefined") {
+	document.body.innerHTML = '<div style="padding:40px;font-size:16px">讀不到 js/card_info.js。請從 WIXOSS_deckeditor 資料夾直接開啟 battle.html。</div>';
+	throw new Error("card_info.js not loaded");
+}
+var DB = {};
+cardData.forEach(function(r){ if (r && r[ID] && !DB[r[ID]]) DB[r[ID]] = r; });
+var STRUCT_DECKS = [["ブルーアーカイブ", "ldeck,WX25-CD1-01,WX25-CD1-02,WX25-CD1-03,WX25-CD1-04\npdeck\nadeck,WX25-CD1-05,WX25-CD1-06,WX25-CD1-07,WX25-CD1-08,WX25-CD1-09,WX25-CD1-10\nsdeck,WX25-CD1-22,WX25-CD1-22,WX25-CD1-22,WX25-CD1-22,WX25-CD1-11,WX25-CD1-11,WX25-CD1-11,WX25-CD1-12,WX25-CD1-12,WX25-CD1-12,WX25-CD1-12,WX25-CD1-13,WX25-CD1-13,WX25-CD1-13,WX25-CD1-13,WX25-CD1-16,WX25-CD1-16,WX25-CD1-16,WX25-CD1-14,WX25-CD1-14,WX25-CD1-14,WX25-CD1-14,WX25-CD1-15,WX25-CD1-15,WX25-CD1-15,WX25-CD1-15,WX25-CD1-17,WX25-CD1-17,WX25-CD1-17,WX25-CD1-17,WX25-CD1-20,WX25-CD1-20,WX25-CD1-20,WX25-CD1-20,WX25-CD1-18,WX25-CD1-18,WX25-CD1-19,WX25-CD1-19,WX25-CD1-21,WX25-CD1-21"], ["BLACK ALT DESIRE", "ldeck,WX24-D5-01,WX24-D5-02,WX24-D5-03,WX24-D5-04\npdeck\nadeck,WX24-D5-05,WX24-D5-06,WX24-D5-07,WX24-D5-08,WX24-D5-09,WX24-D5-10\nsdeck,WX24-D5-26,WX24-D5-26,WX24-D5-26,WX24-D5-26,WX24-D5-14,WX24-D5-14,WX24-D5-14,WX24-D5-11,WX24-D5-11,WX24-D5-11,WX24-D5-11,WX24-D5-12,WX24-D5-12,WX24-D5-13,WX24-D5-17,WX24-D5-17,WX24-D5-18,WX24-D5-18,WX24-D5-15,WX24-D5-15,WX24-D5-15,WX24-D5-15,WX24-D5-16,WX24-D5-16,WX24-D5-20,WX24-D5-20,WX24-D5-20,WX24-D5-20,WX24-D5-22,WX24-D5-19,WX24-D5-19,WX24-D5-19,WX24-D5-19,WX24-D5-21,WX24-D5-23,WX24-D5-24,WX24-D5-25,WX24-D5-25,WX24-D5-25,WX24-D5-25"], ["GREEN ALT WANNA", "ldeck,WX24-D4-01,WX24-D4-02,WX24-D4-03,WX24-D4-04\npdeck\nadeck,WX24-D4-05,WX24-D4-06,WX24-D4-07,WX24-D4-08,WX24-D4-09,WX24-D4-10\nsdeck,WX24-D4-26,WX24-D4-26,WX24-D4-26,WX24-D4-26,WX24-D4-12,WX24-D4-12,WX24-D4-11,WX24-D4-11,WX24-D4-11,WX24-D4-11,WX24-D4-13,WX24-D4-13,WX24-D4-14,WX24-D4-14,WX24-D4-16,WX24-D4-16,WX24-D4-17,WX24-D4-17,WX24-D4-15,WX24-D4-15,WX24-D4-15,WX24-D4-15,WX24-D4-18,WX24-D4-18,WX24-D4-20,WX24-D4-20,WX24-D4-20,WX24-D4-20,WX24-D4-21,WX24-D4-23,WX24-D4-19,WX24-D4-19,WX24-D4-19,WX24-D4-19,WX24-D4-22,WX24-D4-24,WX24-D4-25,WX24-D4-25,WX24-D4-25,WX24-D4-25"], ["BLUE ALT APPLI", "ldeck,WX24-D3-01,WX24-D3-02,WX24-D3-03,WX24-D3-04\npdeck\nadeck,WX24-D3-05,WX24-D3-06,WX24-D3-07,WX24-D3-08,WX24-D3-09,WX24-D3-10\nsdeck,WX24-D3-26,WX24-D3-26,WX24-D3-26,WX24-D3-26,WX24-D3-13,WX24-D3-13,WX24-D3-11,WX24-D3-11,WX24-D3-11,WX24-D3-11,WX24-D3-12,WX24-D3-12,WX24-D3-14,WX24-D3-14,WX24-D3-16,WX24-D3-16,WX24-D3-18,WX24-D3-18,WX24-D3-15,WX24-D3-15,WX24-D3-15,WX24-D3-15,WX24-D3-17,WX24-D3-17,WX24-D3-24,WX24-D3-20,WX24-D3-20,WX24-D3-20,WX24-D3-20,WX24-D3-21,WX24-D3-22,WX24-D3-19,WX24-D3-19,WX24-D3-19,WX24-D3-19,WX24-D3-23,WX24-D3-25,WX24-D3-25,WX24-D3-25,WX24-D3-25"], ["RED ALT AMBITION", "ldeck,WX24-D2-01,WX24-D2-02,WX24-D2-03,WX24-D2-04\npdeck\nadeck,WX24-D2-05,WX24-D2-06,WX24-D2-07,WX24-D2-08,WX24-D2-09,WX24-D2-10\nsdeck,WX24-D2-26,WX24-D2-26,WX24-D2-26,WX24-D2-26,WX24-D2-12,WX24-D2-12,WX24-D2-11,WX24-D2-11,WX24-D2-11,WX24-D2-11,WX24-D2-13,WX24-D2-13,WX24-D2-14,WX24-D2-14,WX24-D2-16,WX24-D2-16,WX24-D2-18,WX24-D2-18,WX24-D2-15,WX24-D2-15,WX24-D2-15,WX24-D2-15,WX24-D2-17,WX24-D2-17,WX24-D2-21,WX24-D2-20,WX24-D2-20,WX24-D2-20,WX24-D2-20,WX24-D2-22,WX24-D2-23,WX24-D2-19,WX24-D2-19,WX24-D2-19,WX24-D2-19,WX24-D2-24,WX24-D2-25,WX24-D2-25,WX24-D2-25,WX24-D2-25"], ["WHITE ALT HOPE", "ldeck,WX24-D1-01,WX24-D1-02,WX24-D1-03,WX24-D1-04\npdeck\nadeck,WX24-D1-05,WX24-D1-06,WX24-D1-07,WX24-D1-08,WX24-D1-09,WX24-D1-10\nsdeck,WX24-D1-26,WX24-D1-26,WX24-D1-26,WX24-D1-26,WX24-D1-12,WX24-D1-11,WX24-D1-11,WX24-D1-11,WX24-D1-11,WX24-D1-13,WX24-D1-13,WX24-D1-14,WX24-D1-14,WX24-D1-14,WX24-D1-16,WX24-D1-16,WX24-D1-17,WX24-D1-17,WX24-D1-15,WX24-D1-15,WX24-D1-15,WX24-D1-15,WX24-D1-18,WX24-D1-18,WX24-D1-20,WX24-D1-20,WX24-D1-20,WX24-D1-20,WX24-D1-21,WX24-D1-23,WX24-D1-24,WX24-D1-19,WX24-D1-19,WX24-D1-19,WX24-D1-19,WX24-D1-22,WX24-D1-25,WX24-D1-25,WX24-D1-25,WX24-D1-25"], ["DOUBLE HEROINES -ヒラナ-", "ldeck,WXDi-D09-H01,WXDi-D09-H02,WXDi-D09-H03,WXDi-D09-H04,WXDi-D09-H05,WXDi-D09-H06,WXDi-D09-H07,WXDi-D09-H08,WXDi-D09-H09,WXDi-D09-H10\npdeck,WXDi-D09-H11,WXDi-D09-H12\nadeck\nsdeck,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H28,WXDi-D09-H25,WXDi-D09-H25,WXDi-D09-H20,WXDi-D09-H20,WXDi-D09-H21,WXDi-D09-H21,WXDi-D09-H24,WXDi-D09-H24,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H26,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H22,WXDi-D09-H23,WXDi-D09-H23,WXDi-D09-H15,WXDi-D09-H15,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H19,WXDi-D09-H27,WXDi-D09-H27,WXDi-D09-H14,WXDi-D09-H13,WXDi-D09-H13,WXDi-D09-H16,WXDi-D09-H16,WXDi-D09-H17,WXDi-D09-H17,WXDi-D09-H18,WXDi-D09-H29,WXDi-D09-H29"], ["DOUBLE HEROINES -ピルルク-", "ldeck,WXDi-D09-P01,WXDi-D09-P02,WXDi-D09-P03,WXDi-D09-P04,WXDi-D09-P05,WXDi-D09-P06,WXDi-D09-P07,WXDi-D09-P08,WXDi-D09-P09,WXDi-D09-P10\npdeck,WXDi-D09-P11,WXDi-D09-P12\nadeck\nsdeck,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P24,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P19,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P21,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P23,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P22,WXDi-D09-P20,WXDi-D09-P20,WXDi-D09-P13,WXDi-D09-P14,WXDi-D09-P14,WXDi-D09-P15,WXDi-D09-P15,WXDi-D09-P17,WXDi-D09-P16,WXDi-D09-P16,WXDi-D09-P18,WXDi-D09-P18,WXDi-D09-P25,WXDi-D09-P25,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P27,WXDi-D09-P26,WXDi-D09-P26"], ["WHITE HOPE", "ldeck,WXDi-D08-001,WXDi-D08-002,WXDi-D08-003,WXDi-D08-004,WXDi-D08-005,WXDi-D08-006,WXDi-D08-007,WXDi-D08-008,WXDi-D08-009,WXDi-D08-010\npdeck,WXDi-D08-011,WXDi-D08-012\nadeck\nsdeck,WXDi-D08-021,WXDi-D08-021,WXDi-D08-021,WXDi-D08-021,WXDi-D08-014,WXDi-D08-014,WXDi-D08-014,WXDi-D08-014,WXDi-D08-013,WXDi-D08-013,WXDi-D08-013,WXDi-D08-013,WXDi-D08-015,WXDi-D08-015,WXDi-D08-015,WXDi-D08-015,WXDi-D08-017,WXDi-D08-017,WXDi-D08-017,WXDi-D08-017,WXDi-D08-016,WXDi-D08-016,WXDi-D08-016,WXDi-D08-016,WXDi-D08-023,WXDi-D08-018,WXDi-D08-018,WXDi-D08-018,WXDi-D08-018,WXDi-D08-019,WXDi-D08-019,WXDi-D08-019,WXDi-D08-019,WXDi-D08-020,WXDi-D08-020,WXDi-D08-020,WXDi-D08-022,WXDi-D08-022,WXDi-D08-022,WXDi-D08-022"], ["D・X・M", "ldeck,WXDi-D07-001,WXDi-D07-002,WXDi-D07-003,WXDi-D07-004,WXDi-D07-005,WXDi-D07-006,WXDi-D07-007,WXDi-D07-008,WXDi-D07-009,WXDi-D07-010\npdeck,WXDi-D07-011,WXDi-D07-012\nadeck\nsdeck,WXDi-D07-021,WXDi-D07-021,WXDi-D07-021,WXDi-D07-021,WXDi-D07-020,WXDi-D07-020,WXDi-D07-020,WXDi-D07-020,WXDi-D07-013,WXDi-D07-013,WXDi-D07-013,WXDi-D07-013,WXDi-D07-014,WXDi-D07-014,WXDi-D07-014,WXDi-D07-014,WXDi-D07-015,WXDi-D07-015,WXDi-D07-015,WXDi-D07-015,WXDi-D07-016,WXDi-D07-016,WXDi-D07-016,WXDi-D07-016,WXDi-D07-018,WXDi-D07-018,WXDi-D07-018,WXDi-D07-018,WXDi-D07-017,WXDi-D07-017,WXDi-D07-017,WXDi-D07-017,WXDi-D07-019,WXDi-D07-019,WXDi-D07-019,WXDi-D07-019,WXDi-D07-022,WXDi-D07-022,WXDi-D07-022,WXDi-D07-022"], ["DIAGRAM", "ldeck,WXDi-D06-001,WXDi-D06-002,WXDi-D06-003,WXDi-D06-004,WXDi-D06-005,WXDi-D06-006,WXDi-D06-007,WXDi-D06-008,WXDi-D06-009,WXDi-D06-010\npdeck,WXDi-D06-011\nadeck\nsdeck,WXDi-D06-020,WXDi-D06-020,WXDi-D06-020,WXDi-D06-020,WXDi-D06-018,WXDi-D06-018,WXDi-D06-018,WXDi-D06-018,WXDi-D06-012,WXDi-D06-012,WXDi-D06-012,WXDi-D06-012,WXDi-D06-019,WXDi-D06-019,WXDi-D06-019,WXDi-D06-019,WXDi-D06-013,WXDi-D06-013,WXDi-D06-013,WXDi-D06-013,WXDi-D06-014,WXDi-D06-014,WXDi-D06-014,WXDi-D06-014,WXDi-D06-015,WXDi-D06-015,WXDi-D06-015,WXDi-D06-015,WXDi-D06-017,WXDi-D06-017,WXDi-D06-017,WXDi-D06-017,WXDi-D06-016,WXDi-D06-016,WXDi-D06-016,WXDi-D06-016,WXDi-D06-021,WXDi-D06-021,WXDi-D06-021,WXDi-D06-021"], ["うちゅうのはじまり", "ldeck,WXDi-D05-001,WXDi-D05-002,WXDi-D05-003,WXDi-D05-004,WXDi-D05-005,WXDi-D05-006,WXDi-D05-007,WXDi-D05-008,WXDi-D05-009,WXDi-D05-010\npdeck,WXDi-D05-011\nadeck\nsdeck,WXDi-D05-020,WXDi-D05-020,WXDi-D05-020,WXDi-D05-020,WXDi-D05-018,WXDi-D05-018,WXDi-D05-018,WXDi-D05-018,WXDi-D05-012,WXDi-D05-012,WXDi-D05-012,WXDi-D05-012,WXDi-D05-019,WXDi-D05-019,WXDi-D05-019,WXDi-D05-019,WXDi-D05-013,WXDi-D05-013,WXDi-D05-013,WXDi-D05-013,WXDi-D05-014,WXDi-D05-014,WXDi-D05-014,WXDi-D05-014,WXDi-D05-015,WXDi-D05-015,WXDi-D05-015,WXDi-D05-015,WXDi-D05-016,WXDi-D05-016,WXDi-D05-016,WXDi-D05-016,WXDi-D05-017,WXDi-D05-017,WXDi-D05-017,WXDi-D05-017,WXDi-D05-021,WXDi-D05-021,WXDi-D05-021,WXDi-D05-021"], ["Card Jockey", "ldeck,WXDi-D04-001,WXDi-D04-002,WXDi-D04-003,WXDi-D04-004,WXDi-D04-005,WXDi-D04-006,WXDi-D04-007,WXDi-D04-008,WXDi-D04-009,WXDi-D04-010\npdeck,WXDi-D04-011\nadeck\nsdeck,WXDi-D04-020,WXDi-D04-020,WXDi-D04-020,WXDi-D04-020,WXDi-D04-018,WXDi-D04-018,WXDi-D04-018,WXDi-D04-018,WXDi-D04-012,WXDi-D04-012,WXDi-D04-012,WXDi-D04-012,WXDi-D04-019,WXDi-D04-019,WXDi-D04-019,WXDi-D04-019,WXDi-D04-013,WXDi-D04-013,WXDi-D04-013,WXDi-D04-013,WXDi-D04-014,WXDi-D04-014,WXDi-D04-014,WXDi-D04-014,WXDi-D04-016,WXDi-D04-016,WXDi-D04-016,WXDi-D04-016,WXDi-D04-015,WXDi-D04-015,WXDi-D04-015,WXDi-D04-015,WXDi-D04-017,WXDi-D04-017,WXDi-D04-017,WXDi-D04-017,WXDi-D04-021,WXDi-D04-021,WXDi-D04-021,WXDi-D04-021"], ["No Limit", "ldeck,WXDi-D03-001,WXDi-D03-002,WXDi-D03-003,WXDi-D03-004,WXDi-D03-005,WXDi-D03-006,WXDi-D03-007,WXDi-D03-008,WXDi-D03-009,WXDi-D03-010\npdeck,WXDi-D03-011\nadeck\nsdeck,WXDi-D03-020,WXDi-D03-020,WXDi-D03-020,WXDi-D03-020,WXDi-D03-018,WXDi-D03-018,WXDi-D03-018,WXDi-D03-018,WXDi-D03-012,WXDi-D03-012,WXDi-D03-012,WXDi-D03-012,WXDi-D03-019,WXDi-D03-019,WXDi-D03-019,WXDi-D03-019,WXDi-D03-014,WXDi-D03-014,WXDi-D03-014,WXDi-D03-014,WXDi-D03-013,WXDi-D03-013,WXDi-D03-013,WXDi-D03-013,WXDi-D03-015,WXDi-D03-015,WXDi-D03-015,WXDi-D03-015,WXDi-D03-016,WXDi-D03-016,WXDi-D03-016,WXDi-D03-016,WXDi-D03-017,WXDi-D03-017,WXDi-D03-017,WXDi-D03-017,WXDi-D03-021,WXDi-D03-021,WXDi-D03-021,WXDi-D03-021"], ["にじさんじ ver.さんばか", "ldeck,WXDi-D02-01LAT,WXDi-D02-02L,WXDi-D02-03L,WXDi-D02-04L,WXDi-D02-05LAT,WXDi-D02-06LT,WXDi-D02-07LT,WXDi-D02-08LAT,WXDi-D02-09LA,WXDi-D02-10LA\npdeck,WXDi-D02-19LAT\nadeck\nsdeck,WXDi-D02-28,WXDi-D02-28,WXDi-D02-28,WXDi-D02-28,WXDi-D02-26,WXDi-D02-26,WXDi-D02-26,WXDi-D02-26,WXDi-D02-20,WXDi-D02-20,WXDi-D02-20,WXDi-D02-20,WXDi-D02-27,WXDi-D02-27,WXDi-D02-27,WXDi-D02-27,WXDi-D02-21,WXDi-D02-21,WXDi-D02-21,WXDi-D02-21,WXDi-D02-22,WXDi-D02-22,WXDi-D02-22,WXDi-D02-22,WXDi-D02-24,WXDi-D02-24,WXDi-D02-24,WXDi-D02-24,WXDi-D02-23,WXDi-D02-23,WXDi-D02-23,WXDi-D02-23,WXDi-D02-25,WXDi-D02-25,WXDi-D02-25,WXDi-D02-25,WXDi-D02-29,WXDi-D02-29,WXDi-D02-29,WXDi-D02-29"], ["ANCIENT SURPRISE", "ldeck,WXDi-D01-001,WXDi-D01-002,WXDi-D01-003,WXDi-D01-004,WXDi-D01-005,WXDi-D01-006,WXDi-D01-007,WXDi-D01-008,WXDi-D01-009,WXDi-D01-010\npdeck,WXDi-D01-011\nadeck\nsdeck,WXDi-D01-020,WXDi-D01-020,WXDi-D01-020,WXDi-D01-020,WXDi-D01-018,WXDi-D01-018,WXDi-D01-018,WXDi-D01-018,WXDi-D01-012,WXDi-D01-012,WXDi-D01-012,WXDi-D01-012,WXDi-D01-019,WXDi-D01-019,WXDi-D01-019,WXDi-D01-019,WXDi-D01-013,WXDi-D01-013,WXDi-D01-013,WXDi-D01-013,WXDi-D01-014,WXDi-D01-014,WXDi-D01-014,WXDi-D01-014,WXDi-D01-015,WXDi-D01-015,WXDi-D01-015,WXDi-D01-015,WXDi-D01-016,WXDi-D01-016,WXDi-D01-016,WXDi-D01-016,WXDi-D01-017,WXDi-D01-017,WXDi-D01-017,WXDi-D01-017,WXDi-D01-021,WXDi-D01-021,WXDi-D01-021,WXDi-D01-021"]];
+
+/* ---------- card helpers ---------- */
+var COLS = ["白", "赤", "青", "緑", "黒", "無"];
+var COL_HEX = {"白":"#e9e2c8", "赤":"#ef4444", "青":"#3b82f6", "緑":"#22c55e", "黒":"#6b4bb8", "無":"#9ca3af"};
+function R(id){ return DB[id] || []; }
+function rType(r){ return r[TYPE] || ""; }
+function isSigniR(r){ return rType(r).indexOf("シグニ") === 0; }
+function isSpellR(r){ return rType(r).indexOf("スペル") === 0; }
+function isArtsR(r){ return rType(r).indexOf("アーツ") === 0; }
+function isPieceR(r){ return rType(r).indexOf("ピース") === 0; }
+function isLrigR(r){ return rType(r) === "ルリグ"; }
+function isAssistR(r){ return rType(r) === "アシストルリグ"; }
+function lvOf(r){ var n = parseInt(r[LEVEL], 10); return isNaN(n) ? 0 : n; }
+function colorsOf(r){ return COLS.filter(function(c){ return String(r[COLOR] || "").indexOf(c) >= 0; }); }
+function lrigTypes(r){ return String(r[CLASS] || "").split(/[\/／・,、]/).map(function(s){ return s.trim(); }).filter(Boolean); }
+function txt(r){ return String(r[JP_TEXT] || ""); }
+function hasGuard(r){ return txt(r).indexOf("【ガード】") >= 0; }
+function isMulti(r){ return txt(r).indexOf("【マルチエナ】") >= 0; }
+function hasLB(r){ return r[LB] === "1"; }
+function timings(r){ return String(r[TIMING] || "").split(",").filter(Boolean); }
+function baseName(r){ return String(r[NAME] || "").normalize("NFKC").replace(/\s+/g, " ").replace(/\s*\([^()]*\)\s*$/, "").trim(); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+// コスト文字列「《緑》×2《無》×1」→ {緑:2, 無:1}
+function parseCost(s){
+	var o = {}, re = /《([^》]+)》×(\d+)/g, m;
+	while ((m = re.exec(String(s || "")))) { var c = m[1]; if (+m[2] > 0) o[c] = (o[c] || 0) + (+m[2]); }
+	return o;
+}
+function costTotal(o){ var n = 0; for (var k in o) n += o[k]; return n; }
+function costHtml(o){
+	var h = ""; for (var k in o) h += '<span class="dot" style="background:' + (COL_HEX[k] || "#999") + '"></span>×' + o[k] + "　";
+	return h || "なし（0）";
+}
+function toast(m){ var t = document.getElementById("toast"); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(function(){ t.style.opacity = 0; }, 2200); }
+
+/* ---------- navigation ---------- */
+function go(name){
+	var map = {home:"scHome", setup:"scSetup", rules:"scRules", battle:"scBattle"};
+	document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("on"); });
+	document.getElementById(map[name]).classList.add("on");
+	if (name === "setup") fillSetup();
+	if (name === "rules") document.getElementById("rulesBody").innerHTML = RULES_HTML;
+	if (name === "battle") { fitBoard(); render(); }
+	try { if (name !== "battle") sessionStorage.setItem("WXB_SCREEN", name); } catch(e) {}
+}
+
+/* ---------- deck storage（デッキエディタと共通の localStorage） ---------- */
+function myDeckNames(){
+	var raw = null, list = [];
+	try { raw = localStorage.getItem("DeckNameList"); } catch(e) {}
+	if (raw) { try { list = JSON.parse(raw); } catch(e) { list = String(raw).split(","); } }
+	if (!Array.isArray(list)) list = [];
+	return list.filter(function(n){ try { return n && localStorage.getItem(n) != null; } catch(e) { return false; } });
+}
+function saveDeckNames(list){ try { localStorage.setItem("DeckNameList", JSON.stringify(list)); } catch(e) {} }
+function parseDeckCode(code){
+	var d = {l: [], p: [], a: [], s: []};
+	String(code || "").split(/\r?\n/).forEach(function(line){
+		var q = line.split(","), key = (q[0] || "").trim().toLowerCase();
+		q.slice(1).map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(id){
+			if (!DB[id]) return;
+			if (key === "sdeck") d.s.push(id);
+			else if (key === "ldeck" || key === "pdeck" || key === "adeck") d[slotOf(DB[id])].push(id);
+		});
+	});
+	return d;
+}
+function slotOf(r){ if (isLrigR(r) || isAssistR(r)) return "l"; if (isPieceR(r)) return "p"; if (isArtsR(r)) return "a"; return "s"; }
+function deckCode(d){
+	var j = function(k, a){ return k + (a.length ? "," + a.join(",") : ""); };
+	return [j("ldeck", d.l), j("pdeck", d.p), j("adeck", d.a), j("sdeck", sortMain(d.s.slice()))].join("\n");
+}
+function sortMain(a){ return a.sort(function(x, y){ var rx = R(x), ry = R(y); return (isSpellR(rx) - isSpellR(ry)) || (lvOf(rx) - lvOf(ry)) || (x < y ? -1 : x > y ? 1 : 0); }); }
+// value：M|名稱（自分）／S|索引（構築済み）
+function deckByValue(v){
+	if (!v) return null;
+	if (v[0] === "S") { var s = STRUCT_DECKS[+v.slice(2)]; return s ? {name: s[0], code: s[1]} : null; }
+	if (v[0] === "C") { var t = document.getElementById("sCode" + v.slice(2)); return t && t.value.trim() ? {name: "貼ったデッキ", code: t.value} : null; }
+	var n = v.slice(2), c = null; try { c = localStorage.getItem(n); } catch(e) {}
+	return c ? {name: n, code: c} : null;
+}
+function deckProblems(d){
+	var m = [];
+	if (d.s.length !== 40) m.push("メインデッキが " + d.s.length + " 枚（40枚）");
+	if (d.l.length + d.a.length > 10) m.push("ルリグ＋アーツが " + (d.l.length + d.a.length) + " 枚（10枚まで）");
+	if (d.p.length > 2) m.push("ピースが " + d.p.length + " 枚（2枚まで）");
+	if (!d.l.some(function(id){ return isLrigR(R(id)) && lvOf(R(id)) === 0; })) m.push("Lv0 のルリグがありません");
+	var lb = d.s.filter(function(id){ return hasLB(R(id)); }).length;
+	if (lb > 20) m.push("ライフバーストが " + lb + " 枚（20枚まで）");
+	var cnt = {};
+	d.s.forEach(function(id){ var b = baseName(R(id)); cnt[b] = (cnt[b] || 0) + 1; });
+	for (var b in cnt) if (cnt[b] > 4) m.push("「" + b + "」が " + cnt[b] + " 枚（4枚まで）");
+	return m;
+}
+function deckFace(d){
+	var best = null;
+	d.l.forEach(function(id){ var r = R(id); if (isLrigR(r) && (!best || lvOf(r) > lvOf(R(best)))) best = id; });
+	return best ? R(best)[SRC] : (d.s[0] ? R(d.s[0])[SRC] : "");
+}
+
+/* ---------- setup ---------- */
+function deckOptions(){
+	var h = '<option value="">── デッキをえらぶ ──</option>', my = myDeckNames();
+	if (my.length) h += '<optgroup label="じぶんのデッキ">' + my.map(function(n){ return '<option value="M|' + esc(n) + '">' + esc(n) + '</option>'; }).join("") + '</optgroup>';
+	h += '<optgroup label="構築済みデッキ">' + STRUCT_DECKS.map(function(s, i){ return '<option value="S|' + i + '">' + esc(s[0]) + '</option>'; }).join("") + '</optgroup>';
+	return h + '<option value="C|">デッキコードを貼る…</option>';
+}
+function fillSetup(){
+	var h = deckOptions();
+	[0, 1].forEach(function(p){
+		var sel = document.getElementById("sDeck" + p), keep = sel.value;
+		sel.innerHTML = h;
+		var saved = null; try { saved = localStorage.getItem("WXB_DECK" + p); } catch(e) {}
+		sel.value = keep || saved || ("S|" + (p === 0 ? 15 : 13));
+		if (!sel.value) sel.value = "S|" + p;
+		sel.onchange = function(){ document.getElementById("sCode" + p).style.display = this.value === "C|" ? "block" : "none"; };
+		sel.onchange();
+	});
+	document.getElementById("sErr").textContent = "";
+}
+function startFromSetup(){
+	var dk = [0, 1].map(function(p){ var v = document.getElementById("sDeck" + p).value; return deckByValue(v === "C|" ? "C|" + p : v); });
+	if (!dk[0] || !dk[1]) { document.getElementById("sErr").textContent = "P1・P2 のデッキをえらんでください"; return; }
+	var probs = [];
+	dk.forEach(function(d, p){ var m = deckProblems(parseDeckCode(d.code)); if (m.length) probs.push("P" + (p + 1) + "「" + d.name + "」：" + m.join("、")); });
+	if (probs.length && !confirm("デッキに問題があります：\n" + probs.join("\n") + "\n\nこのまま対戦しますか？")) return;
+	[0, 1].forEach(function(p){ var v = document.getElementById("sDeck" + p).value; if (v !== "C|") try { localStorage.setItem("WXB_DECK" + p, v); } catch(e) {} });
+	var f = document.querySelector('input[name="sFirst"]:checked').value;
+	newGame(dk, f === "r" ? (Math.random() < 0.5 ? 0 : 1) : +f, document.getElementById("sHide").checked, document.getElementById("sMull").checked);
+}
+
+/* =====================================================================
+   ENGINE
+   ===================================================================== */
+var FIRST_TURN_DRAW = 1;   // 先攻1ターン目のドローは1枚
+var HAND_MAX = 6;
+var LIFE_N = 7;
+var PH = ["UP", "DRAW", "ENER", "GROW", "MAIN", "ARTS1", "ARTS2", "SIGNI", "LRIG", "END"];
+var PH_NAME = {UP:"アップ", DRAW:"ドロー", ENER:"エナ", GROW:"グロウ", MAIN:"メイン", ARTS1:"アタック（アーツ）", ARTS2:"アタック（防御アーツ）", SIGNI:"シグニアタック", LRIG:"ルリグアタック", END:"エンド"};
+var PN = ["P1", "P2"];
+var S = null, UNDO = [], UI = {sel: null};
+
+function blankPlayer(name){ return {name: name, deck: [], hand: [], ener: [], trash: [], life: [], check: [], ldeck: [], ltrash: [], signi: [[], [], []], lrig: [[], [], []], coins: 0}; }
+function C(u){ return S.cards[u]; }
+function CR(u){ return R(S.cards[u].id); }
+function mk(id, p){ var u = S.seq++; S.cards[u] = {uid: u, id: id, owner: p, up: true, down: false, frozen: false, pmod: 0, perm: 0}; return u; }
+function shuffleArr(a){ for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function snap(){ UNDO.push(JSON.stringify(S)); if (UNDO.length > 120) UNDO.shift(); }
+function undo(){ if (!UNDO.length) return toast("もどせる操作がありません"); S = JSON.parse(UNDO.pop()); UI.sel = null; closeModal(); render(); }
+function log(m, p){
+	S.log.push({m: m, p: p == null ? -1 : p});
+	if (S.log.length > 400) S.log.shift();
+}
+function opp(p){ return 1 - p; }
+function center(p){ var s = S.P[p].lrig[1]; return s.length ? s[s.length - 1] : null; }
+function topOf(arr){ return arr.length ? arr[arr.length - 1] : null; }
+function actor(){
+	if (S.pending && S.pending.p != null) return S.pending.p;
+	if (S.phase === "ARTS2") return opp(S.tp);
+	return S.tp;
+}
+
+/* ---- where is a card ---- */
+var PILE_KEYS = ["deck", "hand", "ener", "trash", "life", "check", "ldeck", "ltrash"];
+function locate(u){
+	for (var p = 0; p < 2; p++) {
+		var P = S.P[p];
+		for (var i = 0; i < PILE_KEYS.length; i++) { var k = PILE_KEYS[i], ix = P[k].indexOf(u); if (ix >= 0) return {p: p, zone: k, arr: P[k], idx: ix}; }
+		for (var z = 0; z < 3; z++) {
+			var a = P.signi[z].indexOf(u); if (a >= 0) return {p: p, zone: "signi", slot: z, arr: P.signi[z], idx: a, top: a === P.signi[z].length - 1};
+			var b = P.lrig[z].indexOf(u); if (b >= 0) return {p: p, zone: "lrig", slot: z, arr: P.lrig[z], idx: b, top: b === P.lrig[z].length - 1};
+		}
+	}
+	return null;
+}
+function detach(u){ var L = locate(u); if (L) L.arr.splice(L.idx, 1); return L; }
+// 移動：to = {p, zone, slot?, pos:"top"|"bottom"}
+function moveTo(u, to){
+	var from = detach(u), c = C(u), P = S.P[to.p];
+	var arr = to.zone === "signi" ? P.signi[to.slot] : to.zone === "lrig" ? P.lrig[to.slot] : P[to.zone];
+	if (to.pos === "bottom") arr.unshift(u); else arr.push(u);
+	// 公開状態
+	c.up = !(to.zone === "deck" || to.zone === "life" || to.zone === "ldeck");
+	if (to.zone !== "signi" && to.zone !== "lrig") { c.down = false; c.frozen = false; c.pmod = 0; c.perm = 0; }
+	if (to.zone === "signi" && to.pos !== "bottom") { c.down = false; c.frozen = false; }
+	if (from && from.zone === "deck") checkRefresh(from.p);
+	return from;
+}
+function checkRefresh(p){
+	var P = S.P[p];
+	if (P.deck.length || !P.trash.length || S.winner != null) return;
+	P.deck = shuffleArr(P.trash.splice(0));
+	P.deck.forEach(function(u){ C(u).up = false; });
+	log(PN[p] + "：リフレッシュ（トラッシュ " + P.deck.length + " 枚をシャッフルしてデッキに）", p);
+	if (P.life.length) { var l = P.life.pop(); P.trash.push(l); C(l).up = true; log(PN[p] + "：リフレッシュによりライフクロス1枚をトラッシュへ", p); }
+	else lose(p, "リフレッシュ時にライフクロスが無い");
+}
+function lose(p, why){ if (S.winner != null) return; S.winner = opp(p); log("★ " + PN[opp(p)] + " の勝利！（" + why + "）", -2); }
+
+/* ---- basic actions ---- */
+function drawN(p, n){
+	var got = 0;
+	for (var i = 0; i < n; i++) {
+		if (!S.P[p].deck.length) checkRefresh(p);
+		var u = topOf(S.P[p].deck); if (u == null) break;
+		moveTo(u, {p: p, zone: "hand"}); got++;
+	}
+	return got;
+}
+function enerFromDeck(p, n){ for (var i = 0; i < n; i++) { var u = topOf(S.P[p].deck); if (u == null) break; moveTo(u, {p: p, zone: "ener"}); } }
+function banish(u){
+	var L = locate(u); if (!L || L.zone !== "signi") return;
+	var owner = C(u).owner, stack = L.arr.slice();
+	stack.forEach(function(x){ if (x !== u) moveTo(x, {p: C(x).owner, zone: "trash"}); });
+	moveTo(u, {p: owner, zone: "ener"});
+	log(PN[owner] + "：" + R(C(u).id)[NAME] + " がバニッシュされた", owner);
+}
+function trashStack(arr){ arr.slice().forEach(function(x){ moveTo(x, {p: C(x).owner, zone: "trash"}); }); }
+function power(u){ var c = C(u), base = parseInt(CR(u)[POWER], 10); return (isNaN(base) ? 0 : base) + c.pmod + c.perm; }
+function limitOf(p){
+	var n = 0;
+	S.P[p].lrig.forEach(function(st){ var t = topOf(st); if (t != null) { var v = parseInt(CR(t)[LIMIT], 10); if (!isNaN(v)) n += v; } });
+	return n;
+}
+function centerLv(p){ var c = center(p); return c == null ? 0 : lvOf(CR(c)); }
+function fieldLvSum(p, exceptSlot){
+	var n = 0; S.P[p].signi.forEach(function(st, i){ if (i === exceptSlot) return; var t = topOf(st); if (t != null) n += lvOf(CR(t)); });
+	return n;
+}
+
+/* ---- new game ---- */
+function newGame(decks, first, hide, mull){
+	S = {v: 1, seq: 1, cards: {}, P: [blankPlayer(decks[0].name), blankPlayer(decks[1].name)], turn: 0, tp: first, first: first, phase: "SETUP",
+		winner: null, hideOpp: hide, pending: null, flags: {enerDone: false, grew: false, assistGrew: {}, attacked: {}, lrigAttacked: false}, log: []};
+	UNDO = []; UI.sel = null;
+	decks.forEach(function(d, p){
+		var dd = parseDeckCode(d.code), P = S.P[p];
+		dd.l.concat(dd.a, dd.p).forEach(function(id){ var u = mk(id, p); C(u).up = false; P.ldeck.push(u); });
+		dd.s.forEach(function(id){ var u = mk(id, p); C(u).up = false; P.deck.push(u); });
+		shuffleArr(P.deck);
+		// Lv0 ルリグ：センター1・アシスト2（裏向き）
+		// DIVA：Lv0 のルリグ3体のうち、ルリグ（センター用）のグロウ先があるものをセンター、残りをアシストに
+		var lv0 = P.ldeck.filter(function(u){ return lvOf(CR(u)) === 0 && (isLrigR(CR(u)) || isAssistR(CR(u))); });
+		var share = function(u, pred){ var t = lrigTypes(CR(u)); return P.ldeck.filter(function(x){ var r = CR(x); return pred(r) && lvOf(r) >= 1 && lrigTypes(r).some(function(y){ return t.indexOf(y) >= 0; }); }).length; };
+		lv0.sort(function(a, b){ return (share(b, isLrigR) - share(a, isLrigR)) || (isLrigR(CR(b)) - isLrigR(CR(a))); });
+		var cen = lv0.filter(function(u){ return isLrigR(CR(u)); })[0];
+		var as = lv0.filter(function(u){ return u !== cen; }).slice(0, 2);
+		if (cen != null) { detach(cen); P.lrig[1].push(cen); C(cen).up = false; }
+		as.forEach(function(u, i){ detach(u); P.lrig[i === 0 ? 0 : 2].push(u); C(u).up = false; });
+		drawN(p, 5);
+		log(PN[p] + "：「" + d.name + "」　Lv0ルリグを裏向きで配置、シャッフル、5枚引く", p);
+	});
+	document.getElementById("optHide").checked = hide;
+	go("battle");
+	if (mull) { S.pending = {type: "mull", p: first, next: opp(first)}; render(); openPendingModal(); }
+	else beginGame();
+}
+function beginGame(){
+	S.pending = null;
+	[0, 1].forEach(function(p){
+		var P = S.P[p];
+		for (var i = 0; i < LIFE_N; i++) { var u = topOf(P.deck); if (u != null) moveTo(u, {p: p, zone: "life"}); }
+		P.lrig.forEach(function(st){ st.forEach(function(u){ C(u).up = true; }); });
+	});
+	log("ライフクロス" + LIFE_N + "枚、ルリグを表に。ゲーム開始！　先攻：" + PN[S.first], -2);
+	S.turn = 1; S.tp = S.first;
+	startTurn();
+}
+function startTurn(){
+	S.flags = {enerDone: false, grew: false, assistGrew: {}, attacked: {}, lrigAttacked: false};
+	log("──── ターン " + S.turn + "　" + PN[S.tp] + " ────", -2);
+	enterPhase("UP");
+}
+function enterPhase(ph){
+	S.phase = ph; UI.sel = null;
+	var p = S.tp, P = S.P[p];
+	if (ph === "UP") {
+		P.signi.concat(P.lrig).forEach(function(st){ st.forEach(function(u){ var c = C(u); if (c.frozen) { c.frozen = false; } else c.down = false; }); });
+		log(PN[p] + "：アップフェイズ", p);
+		return enterPhase("DRAW");
+	}
+	if (ph === "DRAW") {
+		var n = (S.turn === 1 && p === S.first) ? FIRST_TURN_DRAW : 2;
+		var got = drawN(p, n);
+		log(PN[p] + "：ドローフェイズ　" + got + "枚引く", p);
+		return enterPhase("ENER");
+	}
+	if (ph === "END") {
+		var over = P.hand.length - HAND_MAX;
+		if (over > 0) { S.pending = {type: "discard", p: p, n: over}; return; }
+		return finishTurn();
+	}
+	log(PN[p] + "：" + PH_NAME[ph] + "フェイズ", ph === "ARTS2" ? opp(p) : p);
+}
+function finishTurn(){
+	S.pending = null;
+	for (var u in S.cards) S.cards[u].pmod = 0;
+	log(PN[S.tp] + "：ターン終了", S.tp);
+	S.turn++; S.tp = opp(S.tp);
+	startTurn();
+}
+function nextPhase(){
+	if (S.pending || S.winner != null) return;
+	var i = PH.indexOf(S.phase);
+	snap();
+	if (S.phase === "LRIG") enterPhase("END");
+	else enterPhase(PH[i + 1]);
+	render(); if (S.pending) openPendingModal();
+}
+function skipToEnd(){
+	if (S.pending || S.winner != null) return;
+	snap(); enterPhase("END"); render(); if (S.pending) openPendingModal();
+}
+
+/* ---- ener phase ---- */
+function enerCharge(u){
+	snap();
+	var r = CR(u);
+	moveTo(u, {p: S.tp, zone: "ener"});
+	S.flags.enerDone = true;
+	log(PN[S.tp] + "：エナチャージ（" + r[NAME] + "）", S.tp);
+	enterPhase("GROW"); render();
+}
+
+/* ---- grow ---- */
+function growCandidates(p, slot){
+	var cur = topOf(S.P[p].lrig[slot]); if (cur == null) return [];
+	var cr = CR(cur), types = lrigTypes(cr), wantAssist = slot !== 1;
+	return S.P[p].ldeck.filter(function(u){
+		var r = CR(u);
+		if (wantAssist ? !isAssistR(r) : !isLrigR(r)) return false;
+		if (lvOf(r) !== lvOf(cr) + 1) return false;
+		var t = lrigTypes(r);
+		return !types.length || !t.length || t.some(function(x){ return types.indexOf(x) >= 0; });
+	});
+}
+function canGrowAssistNow(p, slot, u){
+	if (S.flags.assistGrew[p + ":" + slot]) return false;
+	return timingOK(p, CR(u));
+}
+// 使用タイミングの判定（メインフェイズ／アタックフェイズ）
+function timingOK(p, r){
+	var t = timings(r);
+	if (S.winner != null || (S.pending && S.pending.type !== "resolve")) return false;
+	if (S.phase === "MAIN" && p === S.tp) return t.indexOf("メインフェイズ") >= 0;
+	if (S.phase === "ARTS1" && p === S.tp) return t.indexOf("アタックフェイズ") >= 0;
+	if (S.phase === "ARTS2" && p === opp(S.tp)) return t.indexOf("アタックフェイズ") >= 0;
+	return false;
+}
+function doGrow(p, slot, u){
+	var r = CR(u), cost = parseCost(r[COST]);
+	payCost(p, cost, "グロウ：" + r[NAME], function(){
+		var st = S.P[p].lrig[slot], prev = topOf(st), down = prev != null && C(prev).down;
+		detach(u); st.push(u); C(u).up = true; C(u).down = down;
+		var coin = parseInt(r[COIN], 10); if (!isNaN(coin) && coin > 0) { S.P[p].coins += coin; }
+		if (slot === 1) { S.flags.grew = true; log(PN[p] + "：グロウ → " + r[NAME] + "（Lv" + r[LEVEL] + "）" + (coin > 0 ? "　コイン+" + coin : ""), p); }
+		else { S.flags.assistGrew[p + ":" + slot] = true; log(PN[p] + "：アシストルリグをグロウ → " + r[NAME] + (coin > 0 ? "　コイン+" + coin : ""), p); }
+		if (txt(r).indexOf("【出】") >= 0) S.pending = {type: "resolve", p: p, uid: u, what: "【出】能力", keep: true};
+		if (slot === 1 && S.phase === "GROW") enterPhase("MAIN");
+	});
+}
+
+/* ---- main phase: signi / spell / arts / piece ---- */
+function canPlaySigni(p, u, slot){
+	var r = CR(u);
+	if (!isSigniR(r) || rType(r) !== "シグニ") return "このカードは手札から場に出せません";
+	if (lvOf(r) > centerLv(p)) return "センタールリグのレベル（" + centerLv(p) + "）より高いレベルのシグニは出せません";
+	var sum = fieldLvSum(p, slot) + lvOf(r), lim = limitOf(p);
+	if (sum > lim) return "リミットを超えます（場のレベル合計 " + sum + " ＞ リミット " + lim + "）";
+	return "";
+}
+function playSigni(p, u, slot){
+	var err = canPlaySigni(p, u, slot);
+	if (err) return toast(err);
+	var st = S.P[p].signi[slot];
+	if (st.length && !confirm("このシグニゾーンにある " + CR(topOf(st))[NAME] + " をトラッシュに置いて出しますか？")) return;
+	snap();
+	if (st.length) { log(PN[p] + "：" + CR(topOf(st))[NAME] + " をトラッシュへ（入れ替え）", p); trashStack(st); }
+	moveTo(u, {p: p, zone: "signi", slot: slot});
+	log(PN[p] + "：シグニ " + CR(u)[NAME] + " を場に出す", p);
+	if (txt(CR(u)).indexOf("【出】") >= 0) S.pending = {type: "resolve", p: p, uid: u, what: "【出】能力", keep: true};
+	UI.sel = null; render();
+}
+function useCard(p, u){
+	var r = CR(u), kind = isSpellR(r) ? "スペル" : isArtsR(r) ? "アーツ" : isPieceR(r) ? "ピース" : "";
+	if (kind === "スペル" && !(S.phase === "MAIN" && p === S.tp)) return toast("スペルは自分のメインフェイズに使えます");
+	if (kind !== "スペル" && !timingOK(p, r)) return toast("今は使えません（使用タイミング：" + (r[TIMING] || "なし") + "）");
+	payCost(p, parseCost(r[COST]), kind + "：" + r[NAME], function(){
+		moveTo(u, {p: p, zone: "check"});
+		log(PN[p] + "：" + kind + "「" + r[NAME] + "」を使用", p);
+		S.pending = {type: "resolve", p: p, uid: u, what: kind + "の効果", dest: kind === "スペル" ? "trash" : "ltrash"};
+	});
+}
+function finishResolve(){
+	var pd = S.pending; if (!pd || pd.type !== "resolve") return;
+	snap();
+	var L = locate(pd.uid);
+	if (pd.dest && L && L.zone === "check") moveTo(pd.uid, {p: C(pd.uid).owner, zone: pd.dest});
+	log(PN[pd.p] + "：" + pd.what + "の処理おわり", pd.p);
+	S.pending = null;
+	if (pd.after === "lbnext") afterCrash(pd.lb);
+	render(); if (S.pending) openPendingModal();
+}
+
+/* ---- attack ---- */
+function attackSigni(u){
+	var L = locate(u), p = S.tp;
+	if (!L || L.zone !== "signi" || L.p !== p || C(u).down) return;
+	snap();
+	C(u).down = true;
+	var tslot = 2 - L.slot, def = topOf(S.P[opp(p)].signi[tslot]);
+	log(PN[p] + "：" + CR(u)[NAME] + "（" + power(u) + "）でアタック", p);
+	if (def != null) {
+		var a = power(u), d = power(def);
+		log("バトル：" + CR(u)[NAME] + " " + a + " vs " + CR(def)[NAME] + " " + d, -1);
+		if (a >= d) banish(def); else log("→ " + CR(def)[NAME] + " はバニッシュされない", -1);
+		render();
+	} else {
+		damage(opp(p), 1, "シグニのアタック");
+		render(); if (S.pending) openPendingModal();
+	}
+}
+function attackLrig(){
+	var p = S.tp, c = center(p);
+	if (c == null || C(c).down || S.flags.lrigAttacked) return;
+	snap();
+	C(c).down = true; S.flags.lrigAttacked = true;
+	log(PN[p] + "：ルリグ " + CR(c)[NAME] + " でアタック", p);
+	var guards = S.P[opp(p)].hand.filter(function(x){ return hasGuard(CR(x)); });
+	if (guards.length) { S.pending = {type: "guard", p: opp(p)}; render(); openPendingModal(); }
+	else { log(PN[opp(p)] + "：ガードできるカードがない", opp(p)); damage(opp(p), 1, "ルリグのアタック"); render(); if (S.pending) openPendingModal(); }
+}
+function doGuard(u){
+	var p = S.pending.p;
+	snap(); S.pending = null;
+	if (u == null) { log(PN[p] + "：ガードしない", p); damage(p, 1, "ルリグのアタック"); }
+	else { moveTo(u, {p: p, zone: "trash"}); log(PN[p] + "：ガード（" + CR(u)[NAME] + " を捨てる）", p); }
+	closeModal(); render(); if (S.pending) openPendingModal();
+}
+// ダメージ：ライフクロスが無ければ敗北、あればクラッシュ
+function damage(p, n, why){
+	if (!S.P[p].life.length) { lose(p, "ライフクロスが無い状態でダメージ"); return; }
+	crash(p, n);
+}
+function crash(p, n){
+	var u = topOf(S.P[p].life);
+	if (u == null) return;
+	moveTo(u, {p: p, zone: "check"});
+	log(PN[p] + "：ライフクロスがクラッシュ → " + CR(u)[NAME] + (hasLB(CR(u)) ? "（ライフバースト）" : ""), p);
+	var lb = {p: p, uid: u, left: n - 1};
+	if (hasLB(CR(u))) S.pending = {type: "lb", p: p, lb: lb};
+	else afterCrash(lb);
+}
+function afterCrash(lb){
+	var L = locate(lb.uid);
+	if (L && L.zone === "check") moveTo(lb.uid, {p: lb.p, zone: "ener"});
+	if (lb.left > 0) crash(lb.p, lb.left);
+}
+function doLB(use){
+	var pd = S.pending; snap();
+	if (use) {
+		log(PN[pd.p] + "：ライフバースト発動（効果は手動で処理）", pd.p);
+		S.pending = {type: "resolve", p: pd.p, uid: pd.lb.uid, what: "ライフバースト", after: "lbnext", lb: pd.lb};
+	} else {
+		log(PN[pd.p] + "：ライフバーストを発動しない", pd.p);
+		S.pending = null; afterCrash(pd.lb);
+	}
+	closeModal(); render(); if (S.pending) openPendingModal();
+}
+
+/* ---- cost payment（エナゾーンから） ---- */
+function canPay(cardColorsList, cost){
+	// cardColorsList: [{multi, cols}] ちょうど選択された枚数で cost を満たせるか（二部マッチング）
+	var need = [];
+	COLS.forEach(function(c){ for (var i = 0; i < (cost[c] || 0); i++) if (c !== "無") need.push(c); });
+	var total = costTotal(cost);
+	if (cardColorsList.length !== total) return false;
+	var match = new Array(cardColorsList.length).fill(-1);
+	function tryNeed(ni, seen){
+		for (var ci = 0; ci < cardColorsList.length; ci++) {
+			var cc = cardColorsList[ci];
+			if (seen[ci] || !(cc.multi || cc.cols.indexOf(need[ni]) >= 0)) continue;
+			seen[ci] = true;
+			if (match[ci] < 0 || tryNeed(match[ci], seen)) { match[ci] = ni; return true; }
+		}
+		return false;
+	}
+	for (var ni = 0; ni < need.length; ni++) if (!tryNeed(ni, {})) return false;
+	return true;
+}
+function enerInfo(u){ var r = CR(u); return {multi: isMulti(r), cols: colorsOf(r)}; }
+function autoPick(p, cost){
+	var ener = S.P[p].ener.slice(), picked = [];
+	// 色指定：その色だけを持つカード → 多色 → マルチエナ の順
+	COLS.forEach(function(c){
+		if (c === "無") return;
+		for (var i = 0; i < (cost[c] || 0); i++) {
+			var cands = ener.filter(function(u){ return picked.indexOf(u) < 0 && (enerInfo(u).multi || enerInfo(u).cols.indexOf(c) >= 0); });
+			cands.sort(function(a, b){ var x = enerInfo(a), y = enerInfo(b); return (x.multi - y.multi) || (x.cols.length - y.cols.length); });
+			if (cands[0] != null) picked.push(cands[0]);
+		}
+	});
+	var rest = (cost["無"] || 0);
+	var others = ener.filter(function(u){ return picked.indexOf(u) < 0; });
+	others.sort(function(a, b){ var x = enerInfo(a), y = enerInfo(b); return (x.multi - y.multi) || (x.cols.indexOf("無") >= 0 ? -1 : 0) - (y.cols.indexOf("無") >= 0 ? -1 : 0) || (x.cols.length - y.cols.length); });
+	picked = picked.concat(others.slice(0, rest));
+	return picked;
+}
+function payCost(p, cost, title, onPaid){
+	var total = costTotal(cost);
+	if (total === 0) { snap(); onPaid(); render(); if (S.pending) openPendingModal(); return; }
+	if (S.P[p].ener.length < total) return toast("エナが足りません（必要 " + total + "）");
+	var sel = autoPick(p, cost);
+	var draw = function(){
+		var ok = canPay(sel.map(enerInfo), cost);
+		var h = '<div class="costline">コスト：' + costHtml(cost) + '　選択 ' + sel.length + ' / ' + total + '</div><div class="pick">';
+		S.P[p].ener.forEach(function(u){
+			var r = CR(u);
+			h += '<div class="pc' + (sel.indexOf(u) >= 0 ? " on" : "") + '" data-u="' + u + '"><img src="' + esc(r[SRC]) + '"><span class="cl">' + colorsOf(r).map(function(c){ return '<span class="dot" style="background:' + COL_HEX[c] + '"></span>'; }).join("") + (isMulti(r) ? '<b style="font-size:10px;background:#fff;border-radius:4px;padding:0 3px">MULTI</b>' : '') + '</span>' + esc(r[NAME]) + '</div>';
+		});
+		h += '</div>';
+		showModal(PN[p] + "：" + title, h, [
+			{label: "キャンセル", fn: closeModal},
+			{label: ok ? "支払う" : "支払えない組み合わせ", cls: ok ? "pri" : "", fn: function(){
+				if (!canPay(sel.map(enerInfo), cost)) return toast("この組み合わせでは支払えません");
+				snap(); closeModal();
+				sel.forEach(function(u){ moveTo(u, {p: p, zone: "trash"}); });
+				log(PN[p] + "：エナ " + sel.length + " 枚を支払う", p);
+				onPaid(); UI.sel = null; render(); if (S.pending && S.pending.type !== "resolve") openPendingModal();
+			}}
+		]);
+		document.querySelectorAll("#mB .pc").forEach(function(el){
+			el.onclick = function(){ var u = +el.dataset.u, i = sel.indexOf(u); if (i >= 0) sel.splice(i, 1); else sel.push(u); draw(); };
+		});
+	};
+	draw();
+}
+
+/* =====================================================================
+   PENDING（モーダルで判断するもの）
+   ===================================================================== */
+function openPendingModal(){
+	var pd = S.pending; if (!pd) return;
+	var P = S.P[pd.p];
+	if (pd.type === "mull") {
+		var sel = [];
+		var draw = function(){
+			var h = '<div style="margin-bottom:8px">デッキの下に戻すカードをえらんでください（同じ枚数を引き直してシャッフル）。</div><div class="pick">';
+			P.hand.forEach(function(u){ h += pickCard(u, sel.indexOf(u) >= 0); });
+			showModal(PN[pd.p] + "：マリガン", h + '</div>', [
+				{label: sel.length ? sel.length + "枚を引き直す" : "引き直さない", cls: "pri", fn: function(){
+					snap();
+					sel.forEach(function(u){ moveTo(u, {p: pd.p, zone: "deck", pos: "bottom"}); });
+					drawN(pd.p, sel.length); shuffleArr(P.deck);
+					log(PN[pd.p] + "：マリガン " + sel.length + " 枚", pd.p);
+					closeModal();
+					if (pd.next != null) { S.pending = {type: "mull", p: pd.next}; render(); openPendingModal(); }
+					else { beginGame(); render(); }
+				}}
+			]);
+			bindPick(function(u){ var i = sel.indexOf(u); if (i >= 0) sel.splice(i, 1); else sel.push(u); draw(); });
+		};
+		render(); draw(); return;
+	}
+	if (pd.type === "guard") {
+		var gs = P.hand.filter(function(x){ return hasGuard(CR(x)); }), h = '<div style="margin-bottom:8px">ルリグのアタック！　【ガード】を持つカードを手札から捨ててダメージを防げます。</div><div class="pick">';
+		gs.forEach(function(u){ h += pickCard(u, false); });
+		showModal(PN[pd.p] + "：ガードしますか？", h + '</div>', [{label: "ガードしない（ダメージを受ける）", fn: function(){ doGuard(null); }}]);
+		bindPick(function(u){ doGuard(u); });
+		return;
+	}
+	if (pd.type === "lb") {
+		var r = CR(pd.lb.uid);
+		showModal(PN[pd.p] + "：ライフバースト", '<div style="display:flex;gap:14px"><img src="' + esc(r[SRC]) + '" style="width:150px;border-radius:9px"><div style="font-size:13px;line-height:1.6"><b>' + esc(r[NAME]) + '</b><br>' + txt(r) + '</div></div>', [
+			{label: "発動しない", fn: function(){ doLB(false); }},
+			{label: "発動する（効果は手動で処理）", cls: "pri", fn: function(){ doLB(true); }}
+		]);
+		return;
+	}
+	if (pd.type === "discard") {
+		var sel2 = [];
+		var draw2 = function(){
+			var h2 = '<div style="margin-bottom:8px">手札が ' + HAND_MAX + ' 枚になるように ' + pd.n + ' 枚捨ててください。</div><div class="pick">';
+			P.hand.forEach(function(u){ h2 += pickCard(u, sel2.indexOf(u) >= 0); });
+			showModal(PN[pd.p] + "：手札を捨てる", h2 + '</div>', [{label: "捨てる（" + sel2.length + "/" + pd.n + "）", cls: sel2.length === pd.n ? "pri" : "", fn: function(){
+				if (sel2.length !== pd.n) return toast(pd.n + " 枚えらんでください");
+				snap(); sel2.forEach(function(u){ moveTo(u, {p: pd.p, zone: "trash"}); });
+				log(PN[pd.p] + "：手札を " + pd.n + " 枚捨てる", pd.p);
+				closeModal(); finishTurn(); render();
+			}}]);
+			bindPick(function(u){ var i = sel2.indexOf(u); if (i >= 0) sel2.splice(i, 1); else if (sel2.length < pd.n) sel2.push(u); draw2(); });
+		};
+		render(); draw2(); return;
+	}
+}
+function pickCard(u, on){ var r = CR(u); return '<div class="pc' + (on ? " on" : "") + '" data-u="' + u + '" data-uid="' + u + '"><img src="' + esc(r[SRC]) + '">' + esc(r[NAME]) + '</div>'; }
+function bindPick(fn){ document.querySelectorAll("#mB .pc").forEach(function(el){ el.onclick = function(){ fn(+el.dataset.u); }; }); }
+
+/* ---------- modal ---------- */
+function showModal(title, body, buttons){
+	document.getElementById("mH").textContent = title;
+	document.getElementById("mB").innerHTML = body;
+	var f = document.getElementById("mF"); f.innerHTML = "";
+	(buttons || []).forEach(function(b){ var el = document.createElement("button"); el.className = "btn " + (b.cls || ""); el.textContent = b.label; el.onclick = b.fn; f.appendChild(el); });
+	document.getElementById("modal").style.display = "flex";
+}
+function closeModal(){ document.getElementById("modal").style.display = "none"; }
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+var BW = 1180, HH = 440, GAP = 20;
+// 橫向（電腦・平板橫拿）
+var LAY_WIDE = {
+	ener:   {x: 10,  y: 10,  w: 130, h: 400, name: "エナゾーン"},
+	signi0: {x: 150, y: 10,  w: 180, h: 135, name: "シグニゾーン"},
+	signi1: {x: 340, y: 10,  w: 180, h: 135, name: "シグニゾーン"},
+	signi2: {x: 530, y: 10,  w: 180, h: 135, name: "シグニゾーン"},
+	lrig0:  {x: 150, y: 155, w: 180, h: 135, name: "アシストルリグ"},
+	lrig1:  {x: 340, y: 155, w: 180, h: 135, name: "センタールリグ"},
+	lrig2:  {x: 530, y: 155, w: 180, h: 135, name: "アシストルリグ"},
+	life:   {x: 150, y: 300, w: 560, h: 110, name: "ライフクロス"},
+	deck:   {x: 720, y: 10,  w: 105, h: 135, name: "デッキ"},
+	trash:  {x: 835, y: 10,  w: 105, h: 135, name: "トラッシュ"},
+	check:  {x: 950, y: 10,  w: 105, h: 135, name: "チェック"},
+	ldeck:  {x: 720, y: 155, w: 105, h: 135, name: "ルリグデッキ"},
+	ltrash: {x: 835, y: 155, w: 105, h: 135, name: "ルリグトラッシュ"},
+	info:   {x: 950, y: 155, w: 220, h: 135, name: ""},
+	hand:   {x: 720, y: 300, w: 450, h: 110, name: "手札"}
+};
+// 直向（手機直拿）
+var LAY_TALL = {
+	ener:   {x: 8,   y: 8,   w: 104, h: 372, name: "エナ"},
+	signi0: {x: 120, y: 8,   w: 192, h: 124, name: "シグニ"},
+	signi1: {x: 318, y: 8,   w: 192, h: 124, name: "シグニ"},
+	signi2: {x: 516, y: 8,   w: 196, h: 124, name: "シグニ"},
+	lrig0:  {x: 120, y: 138, w: 192, h: 124, name: "アシスト"},
+	lrig1:  {x: 318, y: 138, w: 192, h: 124, name: "センター"},
+	lrig2:  {x: 516, y: 138, w: 196, h: 124, name: "アシスト"},
+	life:   {x: 120, y: 268, w: 592, h: 112, name: "ライフ"},
+	deck:   {x: 8,   y: 386, w: 108, h: 116, name: "デッキ"},
+	trash:  {x: 122, y: 386, w: 108, h: 116, name: "トラッシュ"},
+	check:  {x: 236, y: 386, w: 108, h: 116, name: "チェック"},
+	ldeck:  {x: 350, y: 386, w: 108, h: 116, name: "ルリグデッキ"},
+	ltrash: {x: 464, y: 386, w: 108, h: 116, name: "Lトラッシュ"},
+	info:   {x: 578, y: 386, w: 134, h: 116, name: ""},
+	hand:   {x: 8,   y: 508, w: 704, h: 112, name: "手札"}
+};
+var LAY = LAY_WIDE, TALL = false, OPPCUT = 0;   // 直向時相手の手札列を省略（枚数は情報欄に表示）
+function setLayout(tall){
+	TALL = tall; LAY = tall ? LAY_TALL : LAY_WIDE;
+	BW = tall ? 720 : 1180; HH = tall ? 626 : 440; OPPCUT = tall ? 118 : 0;
+	var bd = document.getElementById("board"); bd.style.width = BW + "px"; bd.style.height = (HH * 2 + GAP - OPPCUT) + "px";
+}
+function viewSeat(){ return actor(); }
+function zrect(k, mine){
+	var d = LAY[k];
+	if (mine) return {x: d.x, y: d.y, w: d.w, h: d.h};
+	return {x: BW - d.x - d.w, y: HH - d.y - d.h - OPPCUT, w: d.w, h: d.h};
+}
+function visibleTo(u, zone, owner){
+	var c = C(u);
+	if (zone === "hand") return !(S.hideOpp && owner !== actor());
+	if (zone === "ldeck") return !(S.hideOpp && owner !== actor());
+	return c.up;
+}
+var CWW = 76, CHH = 106;
+function cardHtml(u, x, y, opts){
+	var c = C(u), r = CR(u), show = opts.show, cls = "card" + (show ? "" : " back") + (c.down ? " down" : "") + (c.frozen ? " frozen" : "") + (opts.act ? " act" : "") + (UI.sel && UI.sel.uid === u ? " sel" : "");
+	var h = '<div class="' + cls + '" data-uid="' + u + '" data-name="' + esc(show ? r[NAME] : "") + '" style="left:' + x + 'px;top:' + y + 'px;z-index:' + (opts.z || 1) + '">';
+	if (show) h += '<img src="' + esc(r[SRC]) + '" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">';
+	if (opts.pw != null) { var base = parseInt(r[POWER], 10) || 0, d = opts.pw - base; h += '<span class="pw' + (d > 0 ? " up" : d < 0 ? " dn" : "") + '">' + opts.pw + '</span>'; }
+	if (opts.under) h += '<span class="under">+' + opts.under + '</span>';
+	return h + '</div>';
+}
+function render(){
+	if (!S) return;
+	var me = viewSeat(), html = "";
+	[opp(me), me].forEach(function(p){
+		var mine = p === me, P = S.P[p], top = mine ? HH + GAP - OPPCUT : 0;
+		html += '<div class="half ' + (mine ? "bot mine" : "top theirs") + '" style="top:' + top + 'px;width:' + BW + 'px;height:' + (mine ? HH : HH - OPPCUT) + 'px">';
+		for (var k in LAY) {
+			var r = zrect(k, mine), cnt = "";
+			if (k === "info" || (k === "hand" && !mine && OPPCUT)) continue;
+			var arr = k.indexOf("signi") === 0 ? P.signi[+k.slice(-1)] : k.indexOf("lrig") === 0 ? P.lrig[+k.slice(-1)] : P[k];
+			if (["deck", "trash", "check", "ldeck", "ltrash", "hand", "life", "ener"].indexOf(k) >= 0) cnt = '<span class="zc">' + arr.length + '</span>';
+			html += '<div class="zone' + (zoneHot(p, k) ? " hot" : "") + '" data-zone="' + p + ":" + k + '" style="left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px"><span class="zl">' + LAY[k].name + '</span>' + cnt + '</div>';
+		}
+		// cards
+		var place = function(k, list){
+			var r = zrect(k, mine);
+			list.forEach(function(it){ html += cardHtml(it.u, r.x + it.x, r.y + it.y, it.o); });
+		};
+		// ener：縦に重ねる
+		(function(){
+			var ez = LAY.ener, n = P.ener.length, step = n > 1 ? Math.min(30, (ez.h - 30 - CHH) / (n - 1)) : 0, lst = [];
+			P.ener.forEach(function(u, i){ lst.push({u: u, x: (ez.w - CWW) / 2, y: 22 + i * step, o: {show: true, z: i + 1, act: isAct(u)}}); });
+			if (!mine) lst.forEach(function(it, i){ it.y = ez.h - 8 - CHH - i * step; });
+			place("ener", lst);
+		})();
+		[0, 1, 2].forEach(function(z){
+			var st = P.signi[z], t = topOf(st);
+			if (t != null) place("signi" + z, [{u: t, x: (LAY["signi" + z].w - CWW) / 2, y: Math.min(18, LAY["signi" + z].h - CHH - 4), o: {show: true, pw: power(t), under: st.length - 1, act: isAct(t)}}]);
+			var lt = topOf(P.lrig[z]);
+			if (lt != null) place("lrig" + z, [{u: lt, x: (LAY["lrig" + z].w - CWW) / 2, y: Math.min(18, LAY["lrig" + z].h - CHH - 4), o: {show: C(lt).up, under: P.lrig[z].length - 1, act: isAct(lt)}}]);
+		});
+		// life：横に重ねる
+		(function(){
+			var n = P.life.length, step = n > 1 ? Math.min(70, (LAY.life.w - 20 - CWW) / (n - 1)) : 0, lst = [];
+			P.life.forEach(function(u, i){ lst.push({u: u, x: 10 + i * step, y: 2, o: {show: false, z: i + 1}}); });
+			place("life", lst);
+		})();
+		["deck", "trash", "check", "ldeck", "ltrash"].forEach(function(k){
+			var a = P[k], t = topOf(a); if (t == null) return;
+			var show = k === "trash" || k === "check" || k === "ltrash";
+			place(k, [{u: t, x: (LAY[k].w - CWW) / 2, y: Math.max(14, LAY[k].h - CHH - 6), o: {show: show, act: false}}]);
+		});
+		// hand
+		if (mine || !OPPCUT) (function(){
+			var n = P.hand.length, step = n > 1 ? Math.min(82, (LAY.hand.w - 20 - CWW) / (n - 1)) : 0, lst = [];
+			P.hand.forEach(function(u, i){ lst.push({u: u, x: 10 + i * step, y: 2, o: {show: visibleTo(u, "hand", p), z: i + 1, act: isAct(u)}}); });
+			place("hand", lst);
+		})();
+		// info
+		var ri = zrect("info", mine), c = center(p);
+		html += '<div class="zone" style="left:' + ri.x + 'px;top:' + ri.y + 'px;width:' + ri.w + 'px;height:' + ri.h + 'px;padding:8px 10px;font-size:12px;line-height:1.7">' +
+			'<span class="ptag p' + p + '">' + PN[p] + '</span> ' + (S.tp === p ? '<b style="color:#ff8f00">● ターン</b>' : '') + '<br>' +
+			'<span style="color:#555;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + esc(P.name) + '</span>' +
+			(OPPCUT && !mine ? '手札 <b>' + P.hand.length + '</b>　' : '') + 'Lv <b>' + centerLv(p) + '</b>　リミット <b>' + fieldLvSum(p, -1) + ' / ' + limitOf(p) + '</b><br>' +
+			'コイン <b>' + P.coins + '</b> <button class="btn" style="padding:0 6px" onclick="coin(' + p + ',-1)">－</button><button class="btn" style="padding:0 6px" onclick="coin(' + p + ',1)">＋</button></div>';
+		html += '</div>';
+	});
+	html += '<div style="position:absolute;left:' + LAY.life.x + 'px;top:' + (HH - OPPCUT + 3) + 'px;width:' + LAY.life.w + 'px;height:14px;border-radius:7px;background:var(--rainbow);opacity:.5"></div>';
+	document.getElementById("board").innerHTML = html;
+	// top bar / action bar
+	document.getElementById("turnInfo").innerHTML = S.turn ? 'ターン ' + S.turn + '　<span class="ptag p' + S.tp + '">' + PN[S.tp] + '</span> のターン' : '準備中';
+	renderActBar();
+	var lg = document.getElementById("log");
+	lg.innerHTML = S.log.map(function(l){ return '<div class="' + (l.p === -2 ? "sys" : l.p >= 0 ? "l" + l.p : "") + '">' + esc(l.m) + '</div>'; }).join("");
+	lg.scrollTop = lg.scrollHeight;
+	var wb = document.getElementById("winBox");
+	if (S.winner != null) { wb.style.display = "flex"; document.getElementById("winText").innerHTML = PN[S.winner] + " の勝利！<small>↶ もどす で直前に戻れます</small>"; }
+	else wb.style.display = "none";
+}
+function coin(p, d){ snap(); S.P[p].coins = Math.max(0, S.P[p].coins + d); log(PN[p] + "：コイン " + (d > 0 ? "+" : "") + d + "（" + S.P[p].coins + "）", p); render(); }
+
+/* ---- which cards / zones are actionable ---- */
+function freeToAct(){ return S && S.winner == null && (!S.pending || S.pending.type === "resolve"); }
+function isAct(u){
+	if (!freeToAct() || (S.pending && S.pending.type === "resolve")) return false;
+	var L = locate(u), p = S.tp; if (!L) return false;
+	if (S.phase === "ENER" && L.p === p && (L.zone === "hand" || (L.zone === "signi" && L.top))) return true;
+	if (S.phase === "MAIN" && L.p === p && L.zone === "hand") { var r = CR(u); return (rType(r) === "シグニ" && !canPlaySigni(p, u, firstFree(p))) || isSpellR(r); }
+	if (S.phase === "SIGNI" && L.p === p && L.zone === "signi" && L.top && !C(u).down) return true;
+	if (S.phase === "LRIG" && L.p === p && L.zone === "lrig" && L.slot === 1 && !C(u).down && !S.flags.lrigAttacked) return true;
+	return false;
+}
+function firstFree(p){ for (var i = 0; i < 3; i++) if (!S.P[p].signi[i].length) return i; return 0; }
+function zoneHot(p, k){
+	if (UI.sel && UI.sel.kind === "signi" && p === S.tp && k.indexOf("signi") === 0) return !canPlaySigni(p, UI.sel.uid, +k.slice(-1));
+	if (k === "ldeck" && freeToAct() && !(S.pending && S.pending.type === "resolve")) return ldeckUsable(p).length > 0;
+	return false;
+}
+function ldeckUsable(p){
+	if (S.winner != null) return [];
+	return S.P[p].ldeck.filter(function(u){ return ldeckAction(p, u) != null; });
+}
+function ldeckAction(p, u){
+	var r = CR(u);
+	if (S.pending && S.pending.type !== "resolve") return null;
+	if (S.pending) return null;
+	if (isLrigR(r)) {
+		if (S.phase === "GROW" && p === S.tp && !S.flags.grew && growCandidates(p, 1).indexOf(u) >= 0) return {label: "グロウ", fn: function(){ doGrow(p, 1, u); }};
+		return null;
+	}
+	if (isAssistR(r)) {
+		for (var s = 0; s <= 2; s += 2) if (growCandidates(p, s).indexOf(u) >= 0 && canGrowAssistNow(p, s, u)) return {label: (s === 0 ? "左" : "右") + "のアシストをグロウ", fn: (function(ss){ return function(){ doGrow(p, ss, u); }; })(s)};
+		return null;
+	}
+	if (isArtsR(r) || isPieceR(r)) return timingOK(p, r) ? {label: "使う", fn: function(){ useCard(p, u); }} : null;
+	return null;
+}
+
+/* ---------- action bar ---------- */
+function renderActBar(){
+	var pb = document.getElementById("phaseBox"), hint = document.getElementById("hint"), btns = document.getElementById("actBtns");
+	var a = actor(), b = [];
+	pb.innerHTML = '<small>' + (S.turn ? "ターン " + S.turn : "準備") + '</small>' + (PH_NAME[S.phase] || "準備");
+	var hTxt = "";
+	if (S.winner != null) { hTxt = "ゲーム終了"; }
+	else if (S.pending) {
+		var pd = S.pending;
+		if (pd.type === "resolve") { hTxt = '<span class="ptag p' + pd.p + '">' + PN[pd.p] + '</span> ' + esc(CR(pd.uid)[NAME]) + " の" + pd.what + "を手動で処理してください（右クリックでカードを操作）。"; b.push('<button class="bigbtn go" onclick="finishResolve()">処理おわり</button>'); }
+		else { hTxt = '<span class="ptag p' + pd.p + '">' + PN[pd.p] + '</span> の判断待ち'; b.push('<button class="bigbtn" onclick="openPendingModal()">ひらく</button>'); }
+	} else {
+		var tag = '<span class="ptag p' + a + '">' + PN[a] + '</span> ';
+		switch (S.phase) {
+			case "ENER": hTxt = tag + "手札か場のシグニを1枚クリックしてエナチャージ。"; b.push(btn("エナチャージしない", "nextPhase()")); break;
+			case "GROW": hTxt = tag + (growCandidates(S.tp, 1).length ? "ルリグデッキ（光っているゾーン）をクリックしてグロウ。" : "グロウできるルリグがありません。"); b.push(btn("グロウしない", "nextPhase()")); break;
+			case "MAIN": hTxt = tag + (UI.sel ? "出すシグニゾーンをクリック（右クリックで取り消し）。" : "シグニを出す・スペルを使う・ルリグデッキからアーツ／ピース／アシストを使う。"); b.push(btn("アタックフェイズへ", "nextPhase()", "go")); break;
+			case "ARTS1": hTxt = tag + "アタックフェイズのアーツ・アシストを使えます。"; b.push(btn("次へ（相手のアーツ）", "nextPhase()", "go")); break;
+			case "ARTS2": hTxt = tag + "（防御側）アタックフェイズのアーツ・アシストを使えます。"; b.push(btn("次へ（シグニアタック）", "nextPhase()", "go")); break;
+			case "SIGNI": hTxt = tag + "アタックするシグニをクリック。正面にシグニがいればバトル、いなければダメージ。"; b.push(btn("ルリグアタックへ", "nextPhase()", "go")); break;
+			case "LRIG": hTxt = tag + "センタールリグをクリックでアタック。"; b.push(btn("ターン終了", "nextPhase()", "end")); break;
+		}
+		if (["ENER", "GROW", "MAIN", "ARTS1", "ARTS2", "SIGNI"].indexOf(S.phase) >= 0 && S.phase !== "ARTS2") b.push(btn("ターン終了", "skipToEnd()", "end"));
+	}
+	hint.innerHTML = hTxt;
+	btns.innerHTML = b.join("");
+}
+function btn(label, fn, cls){ return '<button class="bigbtn ' + (cls || "") + '" onclick="' + fn + '">' + label + '</button>'; }
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+document.addEventListener("click", function(e){
+	if (!document.getElementById("scBattle").classList.contains("on") || !S) return;
+	hideCtx();
+	if (e.target.closest("#modal") || e.target.closest("#actBar") || e.target.closest("#bTop")) return;
+	var cel = e.target.closest(".card[data-uid]"), zel = e.target.closest(".zone[data-zone]");
+	if (cel && cel.closest("#board")) {
+		var u = +cel.dataset.uid, L = locate(u);
+		if (UI.sel && L && L.zone === "signi") { clickZone(L.p, "signi" + L.slot); return; }
+		if (L && L.zone === "ldeck") { openLdeck(L.p); return; }
+		if (L && ["trash", "ltrash", "check"].indexOf(L.zone) >= 0) { openPile(L.p, L.zone); return; }
+		if (L && L.zone === "ener" && !isAct(u)) { openPile(L.p, "ener"); return; }
+		if (isAct(u)) { hideSheet(); clickCard(u); }
+		else if (isPhone()) showSheet(u);
+		return;
+	}
+	if (zel) { var q = zel.dataset.zone.split(":"); clickZone(+q[0], q[1]); }
+	if (!cel && !e.target.closest("#sheet")) hideSheet();
+});
+function clickCard(u){
+	var L = locate(u), r = CR(u), p = S.tp;
+	if (S.phase === "ENER") return enerCharge(u);
+	if (S.phase === "MAIN" && L.zone === "hand") {
+		if (isSpellR(r)) return useCard(p, u);
+		UI.sel = {kind: "signi", uid: u}; render(); return;
+	}
+	if (S.phase === "SIGNI") return attackSigni(u);
+	if (S.phase === "LRIG") return attackLrig();
+}
+function clickZone(p, k){
+	if (UI.sel && UI.sel.kind === "signi" && k.indexOf("signi") === 0 && p === S.tp) return playSigni(p, UI.sel.uid, +k.slice(-1));
+	if (k === "ldeck") return openLdeck(p);
+	if (["trash", "ltrash", "check", "ener"].indexOf(k) >= 0) return openPile(p, k);
+	if (UI.sel) { UI.sel = null; render(); }
+}
+function openLdeck(p){
+	var hidden = S.hideOpp && p !== actor();
+	if (hidden) return toast("相手のルリグデッキは見られません");
+	var h = '<div class="pick">';
+	S.P[p].ldeck.forEach(function(u){
+		var a = ldeckAction(p, u), r = CR(u);
+		h += '<div class="pc' + (a ? "" : " dis") + '" data-u="' + u + '" data-uid="' + u + '"><img src="' + esc(r[SRC]) + '">' + esc(r[NAME]) + (a ? '<br><b style="color:#16a34a">' + a.label + '</b>' : '<br><span style="color:#aaa">' + esc(r[TIMING] || rType(r)) + '</span>') + '</div>';
+	});
+	showModal(PN[p] + "：ルリグデッキ", h + '</div>' + (S.P[p].ldeck.length ? "" : "（空）"), [{label: "とじる", fn: closeModal}]);
+	bindPick(function(u){ var a = ldeckAction(p, u); if (!a) return toast("今は使えません"); closeModal(); a.fn(); });
+}
+function openPile(p, k){
+	var arr = S.P[p][k], h = '<div style="font-size:12px;color:#777;margin-bottom:6px">右クリックでカードを操作できます（手動処理）</div><div class="pick">';
+	arr.slice().reverse().forEach(function(u){ h += pickCard(u, false); });
+	showModal(PN[p] + "：" + LAY[k].name + "（" + arr.length + "）", h + '</div>', [{label: "とじる", fn: closeModal}]);
+}
+document.addEventListener("keydown", function(e){
+	if (!S || !document.getElementById("scBattle").classList.contains("on")) return;
+	if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+	if (e.key === "Escape") { UI.sel = null; hideCtx(); render(); }
+});
+// カード詳細：PC はマウスオーバー、手機はタップ（下から出るパネル）
+function previewHtml(u, fromModal){
+	var c = S.cards[u]; if (!c) return "";
+	var L = locate(u), show;
+	if (fromModal) show = true;
+	else if (!L) show = c.up;
+	else show = L.zone === "hand" || L.zone === "ldeck" ? visibleTo(u, L.zone, L.p) : c.up;
+	if (!show) return '<div class="nm">（裏向きのカード）</div>';
+	var r = CR(u), meta = [];
+	[[TYPE, ""], [CLASS, ""], [COLOR, "色:"], [LEVEL, "Lv"], [LIMIT, "リミット"], [POWER, "パワー"], [COST, "コスト"], [TIMING, ""]].forEach(function(m){ if (r[m[0]]) meta.push(m[1] + r[m[0]]); });
+	if (hasLB(r)) meta.push("LB");
+	var pw = L && L.zone === "signi" ? '<div style="font-weight:bold;color:#16a34a">現在のパワー ' + power(u) + '</div>' : "";
+	return '<img src="' + esc(r[SRC]) + '" onerror="this.style.display=\'none\'"><div class="nm">' + esc(r[NAME]) + '</div><div class="mt"><span class="ptag p' + c.owner + '">' + PN[c.owner] + '</span> ' + esc(c.id) + '　' + esc(meta.join(" / ")) + '</div>' + pw + '<div class="tx">' + txt(r) + '</div>';
+}
+function showSheet(u, fromModal){
+	var sh = document.getElementById("sheet");
+	document.getElementById("sheetBody").innerHTML = previewHtml(u, fromModal);
+	sh.classList.add("open");
+}
+function hideSheet(){ document.getElementById("sheet").classList.remove("open"); }
+document.addEventListener("mouseover", function(e){
+	if (!S || isPhone()) return;
+	var el = e.target.closest("[data-uid]"); if (!el) return;
+	var h = previewHtml(+el.dataset.uid, !!el.closest("#modal"));
+	if (h) document.getElementById("pv").innerHTML = h;
+});
+
+/* ---------- 長按（手機）＝右クリック ---------- */
+var LP = {t: null, x: 0, y: 0, fired: false, at: 0};
+document.addEventListener("touchstart", function(e){
+	if (!S || e.touches.length !== 1) return;
+	var t = e.touches[0], tgt = e.target;
+	if (!tgt.closest("[data-uid]") && !tgt.closest(".zone[data-zone]")) return;
+	LP.x = t.clientX; LP.y = t.clientY; LP.fired = false;
+	clearTimeout(LP.t);
+	LP.t = setTimeout(function(){
+		LP.fired = true; LP.at = Date.now();
+		if (navigator.vibrate) try { navigator.vibrate(15); } catch(err) {}
+		openMenuAt(tgt, LP.x, LP.y);
+	}, 500);
+}, {passive: true});
+document.addEventListener("touchmove", function(e){ var t = e.touches[0]; if (t && (Math.abs(t.clientX - LP.x) > 10 || Math.abs(t.clientY - LP.y) > 10)) clearTimeout(LP.t); }, {passive: true});
+document.addEventListener("touchend", function(e){ clearTimeout(LP.t); if (LP.fired) { e.preventDefault(); LP.fired = false; } }, {passive: false});
+// 長按後的 click 不要再觸發動作
+document.addEventListener("click", function(e){ if (Date.now() - LP.at < 600 && !e.target.closest("#ctx")) { e.stopPropagation(); e.preventDefault(); } }, true);
+function openMenuAt(tgt, x, y){
+	if (!document.getElementById("scBattle").classList.contains("on")) return;
+	var el = tgt.closest("[data-uid]"), zel = tgt.closest(".zone[data-zone]");
+	if (UI.sel) { UI.sel = null; render(); return; }
+	if (el) return cardMenu(+el.dataset.uid, x, y);
+	if (zel) { var q = zel.dataset.zone.split(":"); zoneMenu(+q[0], q[1], x, y); }
+}
+
+/* ---------- context menu（手動処理） ---------- */
+document.addEventListener("contextmenu", function(e){
+	if (!S || !document.getElementById("scBattle").classList.contains("on")) return;
+	var el = e.target.closest("[data-uid]"), zel = e.target.closest(".zone[data-zone]");
+	if (!el && !zel) return;
+	e.preventDefault();
+	if (Date.now() - LP.at < 800) return;   // 長按已經開過
+	openMenuAt(e.target, e.clientX, e.clientY);
+});
+function ctxShow(items, head, x, y){
+	var c = document.getElementById("ctx"), h = head ? '<div class="h">' + esc(head) + '</div>' : "";
+	items.forEach(function(it, i){ h += it === "-" ? '<div class="s"></div>' : '<div class="i" data-i="' + i + '">' + esc(it[0]) + '</div>'; });
+	c.innerHTML = h; c.style.display = "block";
+	c.style.left = Math.max(4, Math.min(x, innerWidth - c.offsetWidth - 4)) + "px"; c.style.top = Math.min(y, innerHeight - c.offsetHeight - 6) + "px";
+	c.querySelectorAll(".i").forEach(function(el){ el.onclick = function(ev){ ev.stopPropagation(); var it = items[+el.dataset.i]; hideCtx(); snap(); it[1](); render(); if (document.getElementById("modal").style.display === "flex" && !S.pending) refreshOpenPile(); if (S.pending && S.pending.type !== "resolve") openPendingModal(); }; });
+}
+function hideCtx(){ document.getElementById("ctx").style.display = "none"; }
+function refreshOpenPile(){ /* 開いている一覧は閉じて最新状態を見せる */ closeModal(); }
+function mv(u, zone, pos, label){ var o = C(u).owner; return [label, function(){ var from = locate(u); moveTo(u, {p: o, zone: zone, pos: pos}); log(PN[o] + "：（手動）" + R(C(u).id)[NAME] + " を" + label.replace(/へ$/, "") + "へ", o); }]; }
+function cardMenu(u, x, y){
+	var c = C(u), r = CR(u), L = locate(u); if (!L) return;
+	var it = [], o = c.owner;
+	if (isPhone()) it.push(["詳細を見る", function(){ setTimeout(function(){ showSheet(u, !!document.querySelector("#modal[style*=flex]")); }, 0); }], "-");
+	if (L.zone === "signi" && L.top) {
+		it.push([c.down ? "アップ" : "ダウン", function(){ c.down = !c.down; log(PN[o] + "：（手動）" + r[NAME] + (c.down ? " をダウン" : " をアップ"), o); }]);
+		it.push([c.frozen ? "凍結を解除" : "凍結", function(){ c.frozen = !c.frozen; log(PN[o] + "：（手動）" + r[NAME] + (c.frozen ? " を凍結" : " の凍結解除"), o); }]);
+		it.push(["バニッシュ", function(){ banish(u); }]);
+		it.push(["パワー +1000（ターン終了時まで）", function(){ c.pmod += 1000; log(PN[o] + "：（手動）" + r[NAME] + " パワー+1000（" + power(u) + "）", o); }]);
+		it.push(["パワー −1000（ターン終了時まで）", function(){ c.pmod -= 1000; log(PN[o] + "：（手動）" + r[NAME] + " パワー−1000（" + power(u) + "）", o); if (power(u) <= 0) { log("パワー0以下のためバニッシュ", -1); banish(u); } }]);
+		it.push(["パワー +1000（継続）", function(){ c.perm += 1000; log(PN[o] + "：（手動）" + r[NAME] + " パワー+1000 継続（" + power(u) + "）", o); }]);
+		it.push(["パワー −1000（継続）", function(){ c.perm -= 1000; log(PN[o] + "：（手動）" + r[NAME] + " パワー−1000 継続（" + power(u) + "）", o); if (power(u) <= 0) { log("パワー0以下のためバニッシュ", -1); banish(u); } }]);
+		it.push("-");
+	}
+	if (L.zone === "lrig" && L.top) {
+		it.push([c.down ? "アップ" : "ダウン", function(){ c.down = !c.down; log(PN[o] + "：（手動）" + r[NAME] + (c.down ? " をダウン" : " をアップ"), o); }]);
+		it.push(["-"]);
+	}
+	if (L.zone !== "hand") it.push(mv(u, "hand", "top", "手札へ"));
+	if (L.zone !== "trash" && L.zone !== "lrig") it.push(mv(u, "trash", "top", "トラッシュへ"));
+	if (L.zone !== "ener" && L.zone !== "lrig") it.push(mv(u, "ener", "top", "エナゾーンへ"));
+	if (L.zone !== "lrig") { it.push(mv(u, "deck", "top", "デッキの一番上へ")); it.push(mv(u, "deck", "bottom", "デッキの一番下へ")); it.push(mv(u, "life", "top", "ライフクロスの一番上へ")); }
+	if (isSigniR(r) && L.zone !== "signi") {
+		[0, 1, 2].forEach(function(z){ if (!S.P[o].signi[z].length) it.push(["場に出す（" + ["左", "中央", "右"][z] + "）", function(){ moveTo(u, {p: o, zone: "signi", slot: z}); log(PN[o] + "：（手動）" + r[NAME] + " を場に出す", o); }]); });
+	}
+	if (L.zone === "check" || L.zone === "ltrash") it.push(mv(u, "ltrash", "top", "ルリグトラッシュへ"));
+	if (isArtsR(r) || isPieceR(r) || isLrigR(r) || isAssistR(r)) { if (L.zone !== "ldeck") it.push(mv(u, "ldeck", "top", "ルリグデッキへ")); }
+	it = it.filter(function(x){ return x === "-" || (Array.isArray(x) && typeof x[1] === "function"); });
+	ctxShow(it, (C(u).up || L.zone === "hand" ? r[NAME] : "（裏向き）") + "　[" + PN[o] + "]", x, y);
+}
+function zoneMenu(p, k, x, y){
+	var P = S.P[p], it = [];
+	if (k === "deck") {
+		it.push(["1枚引く", function(){ drawN(p, 1); log(PN[p] + "：（手動）1枚引く", p); }]);
+		it.push(["エナチャージ1（デッキの上から）", function(){ enerFromDeck(p, 1); log(PN[p] + "：（手動）【エナチャージ1】", p); }]);
+		it.push(["一番上をトラッシュへ", function(){ var u = topOf(P.deck); if (u != null) { moveTo(u, {p: p, zone: "trash"}); log(PN[p] + "：（手動）デッキの一番上をトラッシュへ（" + CR(u)[NAME] + "）", p); } }]);
+		it.push(["シャッフル", function(){ shuffleArr(P.deck); log(PN[p] + "：（手動）デッキをシャッフル", p); }]);
+		it.push(["上から3枚を見る", function(){ peek(p, 3); }]);
+		it.push(["上から5枚を見る", function(){ peek(p, 5); }]);
+	} else if (k === "life") {
+		it.push(["クラッシュ1（ライフバースト確認あり）", function(){ if (P.life.length) crash(p, 1); }]);
+		it.push(["一番上をトラッシュへ", function(){ var u = topOf(P.life); if (u != null) { moveTo(u, {p: p, zone: "trash"}); log(PN[p] + "：（手動）ライフクロス1枚をトラッシュへ", p); } }]);
+		it.push(["デッキの上から1枚をライフクロスに加える", function(){ var u = topOf(P.deck); if (u != null) { moveTo(u, {p: p, zone: "life"}); log(PN[p] + "：（手動）ライフクロスを1枚加える", p); } }]);
+	} else if (k === "hand") {
+		it.push(["ランダムに1枚捨てる", function(){ if (!P.hand.length) return; var u = P.hand[Math.floor(Math.random() * P.hand.length)]; moveTo(u, {p: p, zone: "trash"}); log(PN[p] + "：（手動）手札をランダムに1枚捨てる（" + CR(u)[NAME] + "）", p); }]);
+	} else if (["trash", "ener", "check", "ltrash"].indexOf(k) >= 0) {
+		it.push(["一覧を見る", function(){ setTimeout(function(){ openPile(p, k); }, 0); }]);
+		if (k === "trash") it.push(["トラッシュをデッキに戻してシャッフル", function(){ P.trash.slice().forEach(function(u){ moveTo(u, {p: p, zone: "deck"}); }); shuffleArr(P.deck); log(PN[p] + "：（手動）トラッシュをデッキに戻してシャッフル", p); }]);
+	} else if (k === "ldeck") {
+		it.push(["ルリグデッキを見る", function(){ setTimeout(function(){ openLdeck(p); }, 0); }]);
+	}
+	if (!it.length) return;
+	ctxShow(it, PN[p] + "：" + (LAY[k] ? LAY[k].name : k), x, y);
+}
+function peek(p, n){
+	var top = S.P[p].deck.slice(-n).reverse();
+	setTimeout(function(){
+		var h = '<div style="font-size:12px;color:#777;margin-bottom:6px">左が一番上。右クリックで移動できます。</div><div class="pick">';
+		top.forEach(function(u){ var r = CR(u); h += '<div class="pc" data-uid="' + u + '"><img src="' + esc(r[SRC]) + '">' + esc(r[NAME]) + '</div>'; });
+		showModal(PN[p] + "：デッキの上から" + n + "枚", h + '</div>', [{label: "とじる", fn: closeModal}]);
+		log(PN[p] + "：（手動）デッキの上から " + n + " 枚を見る", p);
+	}, 0);
+}
+// モーダル内の裏向きカードも右クリック操作できるように data-uid を見る（cardMenu が処理）
+
+/* ---------- misc ---------- */
+function isPhone(){ return window.matchMedia("(max-width: 900px), (pointer: coarse)").matches; }
+function fitBoard(){
+	var w = document.getElementById("boardWrap"), bar = document.getElementById("actBar");
+	var side = bar && getComputedStyle(bar).flexDirection === "column";
+	var W = w.clientWidth - (side ? bar.offsetWidth + 14 : 0), H = w.clientHeight - (side ? 8 : (bar ? bar.offsetHeight + 16 : 64));
+	var tall = W < H * 1.05;
+	if (tall !== TALL) { setLayout(tall); if (S) render(); }
+	var sc = Math.min(W / BW, H / (HH * 2 + GAP - OPPCUT));
+	var bd = document.getElementById("board");
+	bd.style.transform = "scale(" + Math.max(.25, sc) + ")";
+	bd.style.left = Math.max(0, (W - BW * sc) / 2) + "px";
+}
+window.addEventListener("resize", function(){ if (S) fitBoard(); });
+window.addEventListener("orientationchange", function(){ setTimeout(function(){ if (S) fitBoard(); }, 300); });
+function toggleLog(){ document.getElementById("bSide").classList.toggle("open"); }
+function quitBattle(){ if (confirm("対戦をやめてホームにもどりますか？")) { go("home"); } }
+function showRulesModal(){ showModal("このシミュレーターの自動処理", RULES_HTML, [{label: "とじる", fn: closeModal}]); }
+var RULES_HTML =
+	'<h3>自動で処理すること（第一層）</h3>' +
+	'・準備：Lv0ルリグ（センター1・アシスト2）を裏向きで配置、デッキをシャッフルして5枚引く、マリガン、ライフクロス7枚、ルリグを表に。<br>' +
+	'・アップ：自分の場のシグニ・ルリグをアップ（凍結しているカードはアップせず、凍結だけ解除）。<br>' +
+	'・ドロー：2枚（先攻1ターン目は' + FIRST_TURN_DRAW + '枚）。<br>' +
+	'・エナ：手札か場のシグニを1枚エナゾーンへ（しなくてもよい）。<br>' +
+	'・グロウ：同じルリグタイプでレベルが1つ上のルリグに、グロウコストをエナから支払ってグロウ。<br>' +
+	'・メイン：シグニはセンタールリグのレベル以下、場のレベル合計がリミット（センター＋アシストのリミット合計）以下なら出せる。シグニがいるゾーンに出すと元のシグニはトラッシュ。スペルはコストを支払って使用→処理後トラッシュ。<br>' +
+	'・アーツ／ピース／アシストルリグのグロウ：使用タイミング（メインフェイズ／アタックフェイズ）に合うときだけ使える。アシストのグロウは各アシスト1ターン1回。<br>' +
+	'・アタック：アーツ（攻撃側）→防御側アーツ→シグニアタック→ルリグアタック。正面のシグニとバトル（パワーが同じ以上なら相手をバニッシュ＝エナゾーンへ）、正面にいなければダメージ。ルリグのアタックは【ガード】で防げる。<br>' +
+	'・ダメージ：ライフクロスをクラッシュしてチェックゾーンへ、ライフバーストを発動するか確認、その後エナゾーンへ。ライフクロスが0枚のときにダメージを受けると敗北。<br>' +
+	'・リフレッシュ：デッキが0枚になったらトラッシュをシャッフルしてデッキにし、ライフクロス1枚をトラッシュへ。<br>' +
+	'・エンド：手札が' + HAND_MAX + '枚を超えていたら捨てる。「ターン終了時まで」のパワー修正をリセット。<br>' +
+	'・コストの支払い：エナゾーンから自動で候補を選択（変更可）。色・多色・【マルチエナ】を判定。<br>' +
+	'<h3>手動で処理すること</h3>' +
+	'カードの効果（【出】【自】【起】【常】、スペル・アーツ・ピース・ライフバーストの効果など）は自動では処理しません。効果を使うときは「処理おわり」を押すまでの間に、カードやゾーンを<b>右クリック</b>して手動で操作します（移動・ダウン・凍結・バニッシュ・パワー修正・ドロー・エナチャージなど）。<br>' +
+	'<b>Ctrl+Z</b> でひとつ前に戻せます。';
+
+/* ---------- init ---------- */
+setLayout(false);
+(function(){
+	try { var s = sessionStorage.getItem("WXB_SCREEN"); if (s === "setup" || s === "rules") go(s); } catch(e) {}
+})();
+</script>
+</body>
+</html>
