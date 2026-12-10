@@ -133,5 +133,19 @@ var SAME_NAME_EXTRA = [
 	["メル=レディ", "PR-Di086", "https://card.yuyu-tei.jp/wx/front/promo-di100/10099.jpg"],
 	["ナナシ 其ノ無", "PR-Di087", "https://card.yuyu-tei.jp/wx/front/promo-di100/10100.jpg"],
 	["幻竜姫 真・遊月//メモリア", "PR-Di088", "https://card.yuyu-tei.jp/wx/front/promo-di100/10101.jpg"],
-	["ドロー・エンハンス", "PR-Di090", "https://card.yuyu-tei.jp/wx/front/promo-di100/10102.jpg"]
+	["ドロー・エンハンス", "PR-Di090", "https://card.yuyu-tei.jp/wx/front/promo-di100/10102.jpg"],
+	// 以下：WIXOSS CEREMONY 景品 ウェディングルリグカード 2026年12月-2027年1月Ver.（官方卡片庫尚未收錄，2026/12/10）
+	// 卡圖切自 @wixoss_TCG 2026/11/20 貼文（https://x.com/wixoss_TCG/status/2123719277232721930），卡號依卡面
+	["未来へ前進 アキノ", "SPDi42-37", "img/SPDi42-37.jpg"],
+	["DJ.LOVIT-standby", "SPDi42-38", "img/SPDi42-38.jpg"],
+	["ニューボーン バン", "SPDi42-39", "img/SPDi42-39.jpg"],
+	["紡ぎし扉 アト=ノル", "SPDi42-40", "img/SPDi42-40.jpg"],
+	["デウス・ゼロ", "SPDi42-41", "img/SPDi42-41.jpg"],
+	// 以下：WIXOSS PARTY コングラパック 稀に封入 congratulationカード（官方卡片庫未收錄，2026/12/10）
+	// 卡號依遊々亭（SPDi45-S1〜S5）；卡圖切自官方 WIXOSS PARTY 頁面各期優勝賞圖（img/event/wixoss_party/2025-11〜2026-11/victory_aword.png）
+	["ダーク・マイアズマ", "SPDi45-S1", "img/SPDi45-S1.jpg"],
+	["フローズン・ギア", "SPDi45-S2", "img/SPDi45-S2.jpg"],
+	["シャイニング・クロック", "SPDi45-S3", "img/SPDi45-S3.jpg"],
+	["加持祈禱", "SPDi45-S4", "img/SPDi45-S4.jpg"],
+	["赤道燐廻", "SPDi45-S5", "img/SPDi45-S5.jpg"]
 ];
