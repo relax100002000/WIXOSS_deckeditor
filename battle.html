@@ -65,6 +65,7 @@ button{font-family:inherit;cursor:pointer}
 .btn.pri{background:#111;color:#fff;border-color:#111}
 .btn.acc{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.danger{color:#c62828}
+.btn.viewov{background:#ff8f00;color:#fff;border-color:#ff8f00}
 .newdeck{display:flex;align-items:center;justify-content:center;min-height:200px;border:2px dashed #c5cbe0;background:transparent;box-shadow:none;font-weight:bold;color:#555}
 /* ---------- builder ---------- */
 #scBuild{display:none;flex-direction:column}
@@ -260,6 +261,7 @@ img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;lef
 		</div>
 		<div class="tiles">
 			<button class="tile big" onclick="go('setup')"><b>ひとりで対戦</b><span>P1／P2 を自分で操作する左右手対戦。ルールの基本処理は自動、カードの効果は手動。</span></button>
+			<button class="tile big" onclick="go('online')"><b>オンライン対戦</b><span>部屋をつくって 6 文字のコードを相手に送るだけ。サーバー不要の P2P（WebRTC）。</span></button>
 			<button class="tile" onclick="location.href='index.html'"><b>デッキ</b><span>デッキエディタで組んで保存したデッキを使えます</span></button>
 			<button class="tile" onclick="go('rules')"><b>ルール</b><span>このシミュレーターが自動で処理すること</span></button>
 		</div>
@@ -291,6 +293,39 @@ img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;lef
 	</div>
 </div>
 
+<!-- ================= ONLINE ================= -->
+<div class="screen" id="scOnline">
+	<div class="hdr"><button class="back" onclick="leaveRoom();go('home')">‹</button><h1>オンライン対戦</h1><span class="sub">P2P（WebRTC）</span></div>
+	<div class="setup">
+		<h2>じぶんのデッキ</h2>
+		<div class="pl"><select id="oDeck"></select></div>
+		<textarea id="oCode" class="codein" placeholder="デッキエディタの Deck Code（ldeck / pdeck / adeck / sdeck）"></textarea>
+		<div id="oIdle">
+			<button class="startbtn" onclick="hostRoom()">部屋をつくる（P1）</button>
+			<div class="opt" style="margin-top:18px"><b>部屋に参加（P2）</b>
+				<input id="oJoin" maxlength="6" placeholder="6文字のコード" style="flex:1;min-width:120px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:18px;letter-spacing:4px;text-transform:uppercase">
+				<button class="btn pri" style="padding:8px 16px;font-size:14px" onclick="joinRoom()">参加する</button>
+			</div>
+		</div>
+		<div id="oActive" style="display:none">
+			<div id="oCodeRow" style="display:none;margin:6px 0 10px">部屋コード：<b id="oCodeTxt" style="font-size:28px;letter-spacing:6px"></b> <button class="btn" onclick="copyRoomCode()">コピー</button></div>
+			<div id="oPlayers" style="line-height:1.9"></div>
+			<div id="oHostOpt">
+				<div class="opt"><b>先攻</b>
+					<label><input type="radio" name="oFirst" value="r" checked> ランダム</label>
+					<label><input type="radio" name="oFirst" value="0"> じぶん（P1）</label>
+					<label><input type="radio" name="oFirst" value="1"> 相手（P2）</label>
+				</div>
+				<div class="opt"><label><input type="checkbox" id="oMull" checked> マリガン（引き直し）をする</label></div>
+				<button class="startbtn" id="oStart" onclick="netStart()" disabled>対戦スタート</button>
+			</div>
+			<button class="btn" style="margin-top:12px" onclick="leaveRoom()">退出する</button>
+		</div>
+		<div id="oStat" style="margin-top:10px;font-weight:bold"></div>
+		<div style="font-size:12px;color:var(--muted);margin-top:14px;line-height:1.7">・手札・ルリグデッキはお互いに見えません。右クリック（長押し）の手動処理は相手のカードにも使えます（割り込み・効果処理用）。<br>・「もどす」は相手の承認が必要です。<br>・回線によってはつながらない場合があります（同じ Wi-Fi・モバイル回線どうしでお試しください）。</div>
+	</div>
+</div>
+
 <!-- ================= RULES ================= -->
 <div class="screen" id="scRules">
 	<div class="hdr"><button class="back" onclick="go('home')">‹</button><h1>ルール</h1><span class="sub">このシミュレーターの自動処理</span></div>
@@ -303,10 +338,12 @@ img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;lef
 		<button class="back" style="width:32px;height:32px" onclick="quitBattle()">‹</button>
 		<span class="t wide">WIXOSS BATTLE</span>
 		<span id="turnInfo" style="font-weight:bold"></span>
+		<span id="netBadge" style="display:none;font-size:12px;font-weight:bold;cursor:pointer" onclick="netBadgeClick()"></span>
 		<span style="flex:1"></span>
+		<button class="btn" id="viewBtn" onclick="toggleView()">⇅ P1</button>
 		<button class="btn" onclick="undo()" title="Ctrl+Z">↶<span class="wide"> もどす</span></button>
 		<button class="btn phoneonly" onclick="toggleLog()">ログ</button>
-		<label style="font-size:12px"><input type="checkbox" id="optHide" onchange="S.hideOpp=this.checked;render()"><span class="wide"> 相手の手札を</span>ふせる</label>
+		<label id="optHideL" style="font-size:12px"><input type="checkbox" id="optHide" onchange="S.hideOpp=this.checked;render()"><span class="wide"> 相手の手札を</span>ふせる</label>
 		<button class="btn" onclick="showRulesModal()">？</button>
 	</div>
 	<div id="bMain">
@@ -322,6 +359,7 @@ img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;lef
 	</div>
 </div>
 
+<div id="netAsk" style="display:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:300;background:#111;color:#fff;border-radius:14px;padding:14px 18px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-weight:bold;max-width:92vw"><div id="netAskT" style="margin-bottom:10px"></div><button class="btn acc" onclick="netAskAns(true)">OK</button> <button class="btn" onclick="netAskAns(false)">ことわる</button></div>
 <div id="sheet" onclick="if(event.target===this||event.target.id==='sheetClose')hideSheet()"><div class="sh"><button id="sheetClose" class="btn" style="float:right">✕</button><div id="sheetBody" class="pv" style="box-shadow:none;padding:0"></div></div></div>
 <div id="modal"><div class="box"><div class="mh" id="mH"></div><div class="mb" id="mB"></div><div class="mf" id="mF"></div></div></div>
 <div id="ctx"></div>
@@ -398,10 +436,11 @@ function toast(m){ var t = document.getElementById("toast"); t.textContent = m; 
 
 /* ---------- navigation ---------- */
 function go(name){
-	var map = {home:"scHome", setup:"scSetup", rules:"scRules", battle:"scBattle"};
+	var map = {home:"scHome", setup:"scSetup", rules:"scRules", battle:"scBattle", online:"scOnline"};
 	document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("on"); });
 	document.getElementById(map[name]).classList.add("on");
 	if (name === "setup") fillSetup();
+	if (name === "online") fillOnline();
 	if (name === "rules") document.getElementById("rulesBody").innerHTML = RULES_HTML;
 	if (name === "battle") { fitBoard(); render(); }
 	try { if (name !== "battle") sessionStorage.setItem("WXB_SCREEN", name); } catch(e) {}
@@ -530,15 +569,15 @@ var LIFE_N = 7;
 var PH = ["UP", "DRAW", "ENER", "GROW", "MAIN", "ARTS1", "ARTS2", "SIGNI", "LRIG", "END"];
 var PH_NAME = {UP:"アップ", DRAW:"ドロー", ENER:"エナ", GROW:"グロウ", MAIN:"メイン", ARTS1:"アタック（アーツ）", ARTS2:"アタック（防御アーツ）", SIGNI:"シグニアタック", LRIG:"ルリグアタック", END:"エンド"};
 var PN = ["P1", "P2"];
-var S = null, UNDO = [], UI = {sel: null};
+var S = null, UNDO = [], UI = {sel: null, viewAs: null, viewBase: null};
 
 function blankPlayer(name){ return {name: name, deck: [], hand: [], ener: [], trash: [], life: [], check: [], ldeck: [], ltrash: [], signi: [[], [], []], lrig: [[], [], []], coins: 0, limMods: []}; }
 function C(u){ return S.cards[u]; }
 function CR(u){ return R(S.cards[u].id); }
 function mk(id, p){ var u = S.seq++; S.cards[u] = {uid: u, id: id, owner: p, up: true, down: false, frozen: false, pmod: 0, perm: 0}; return u; }
 function shuffleArr(a){ for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function snap(){ UNDO.push(JSON.stringify(S)); if (UNDO.length > 120) UNDO.shift(); }
-function undo(){ if (!UNDO.length) return toast("もどせる操作がありません"); S = JSON.parse(UNDO.pop()); UI.sel = null; closeModal(); render(); }
+function snap(){ if (netOn()) { if (NET.snapFlag) return; NET.snapFlag = true; } UNDO.push(JSON.stringify(S)); if (UNDO.length > 120) UNDO.shift(); }
+function undo(){ if (netOn()) return netUndoReq(); if (!UNDO.length) return toast("もどせる操作がありません"); S = JSON.parse(UNDO.pop()); UI.sel = null; closeModal(); render(); }
 function log(m, p){
 	S.log.push({m: m, p: p == null ? -1 : p});
 	if (S.log.length > 400) S.log.shift();
@@ -639,7 +678,7 @@ function fieldLvSum(p, exceptSlot){
 function newGame(decks, first, hide, mull){
 	S = {v: 1, seq: 1, cards: {}, P: [blankPlayer(decks[0].name), blankPlayer(decks[1].name)], turn: 0, tp: first, first: first, phase: "SETUP",
 		winner: null, hideOpp: hide, pending: null, flags: {enerDone: false, grew: false, assistGrew: {}, attacked: {}, lrigAttacked: false}, log: []};
-	UNDO = []; UI.sel = null;
+	UNDO = []; UI.sel = null; UI.viewAs = null;
 	decks.forEach(function(d, p){
 		var dd = parseDeckCode(d.code), P = S.P[p];
 		dd.l.concat(dd.a, dd.p).forEach(function(id){ var u = mk(id, p); C(u).up = false; P.ldeck.push(u); });
@@ -958,6 +997,8 @@ function payCost(p, cost, title, onPaid){
    ===================================================================== */
 function openPendingModal(){
 	var pd = S.pending; if (!pd) return;
+	if (netOn() && pd.p !== NET.me) return;
+	NET.pendKey = JSON.stringify(pd);
 	var P = S.P[pd.p];
 	if (pd.type === "mull") {
 		var sel = [];
@@ -1069,7 +1110,29 @@ function setLayout(tall){
 	BW = tall ? 720 : 1180; HH = tall ? 626 : 440; OPPCUT = tall ? 118 : 0;
 	var bd = document.getElementById("board"); bd.style.width = BW + "px"; bd.style.height = (HH * 2 + GAP - OPPCUT) + "px";
 }
-function viewSeat(){ return actor(); }
+// 視点：通常は行動するプレイヤー。⇅ボタン（V キー）で一時的に相手側へ切替（割り込み行動用）。
+// 行動するプレイヤーが変わったら自動で通常に戻る。
+function viewSeat(){
+	if (netOn()) return NET.me;
+	var a = actor();
+	if (UI.viewAs != null) { if (a === UI.viewBase) return UI.viewAs; UI.viewAs = null; }
+	return a;
+}
+function toggleView(){
+	if (!S || netOn()) return;
+	var a = actor(), nx = opp(viewSeat());
+	if (nx === a) UI.viewAs = null; else { UI.viewAs = nx; UI.viewBase = a; }
+	UI.sel = null; hideCtx(); render();
+	toast(UI.viewAs != null ? PN[nx] + " の視点に切替（割り込み行動用）" : "通常の視点に戻しました");
+}
+function renderViewBtn(){
+	var b = document.getElementById("viewBtn"); if (!b) return;
+	b.style.display = netOn() ? "none" : "";
+	var v = viewSeat(), ov = UI.viewAs != null;
+	b.className = "btn" + (ov ? " viewov" : "");
+	b.innerHTML = '⇅ ' + PN[v] + '<span class="wide">' + (ov ? ' 視点中（戻す）' : ' 視点') + '</span>';
+	b.title = (ov ? "通常の視点に戻す" : PN[opp(v)] + " の視点に切替（割り込み行動用）") + "［V］";
+}
 function zrect(k, mine){
 	var d = LAY[k];
 	if (mine) return {x: d.x, y: d.y, w: d.w, h: d.h};
@@ -1077,8 +1140,8 @@ function zrect(k, mine){
 }
 function visibleTo(u, zone, owner){
 	var c = C(u);
-	if (zone === "hand") return !(S.hideOpp && owner !== actor());
-	if (zone === "ldeck") return !(S.hideOpp && owner !== actor());
+	if (zone === "hand") return !(S.hideOpp && owner !== viewSeat());
+	if (zone === "ldeck") return !(S.hideOpp && owner !== viewSeat());
 	return c.up;
 }
 var CWW = 76, CHH = 106;
@@ -1092,7 +1155,8 @@ function cardHtml(u, x, y, opts){
 }
 function render(){
 	if (!S) return;
-	var me = viewSeat(), html = "";
+	netAfterRender();
+	var me = viewSeat(), html = ""; renderViewBtn(); netBadge();
 	[opp(me), me].forEach(function(p){
 		var mine = p === me, P = S.P[p], top = mine ? HH + GAP - OPPCUT : 0;
 		html += '<div class="half ' + (mine ? "bot mine" : "top theirs") + '" style="top:' + top + 'px;width:' + BW + 'px;height:' + (mine ? HH : HH - OPPCUT) + 'px">';
@@ -1161,13 +1225,13 @@ function render(){
 	lg.innerHTML = S.log.map(function(l){ return '<div class="' + (l.p === -2 ? "sys" : l.p >= 0 ? "l" + l.p : "") + '">' + esc(l.m) + '</div>'; }).join("");
 	lg.scrollTop = lg.scrollHeight;
 	var wb = document.getElementById("winBox");
-	if (S.winner != null) { wb.style.display = "flex"; document.getElementById("winText").innerHTML = PN[S.winner] + " の勝利！<small>↶ もどす で直前に戻れます</small>"; }
+	if (S.winner != null) { wb.style.display = "flex"; document.getElementById("winText").innerHTML = PN[S.winner] + " の勝利！<small>↶ もどす で直前に戻れます</small>" + (netOn() && NET.isHost && netOpen() ? '<button class="bigbtn go" style="margin-top:10px;pointer-events:auto" onclick="netLobby()">同じ相手ともう一度</button>' : ""); }
 	else wb.style.display = "none";
 }
 function coin(p, d){ snap(); S.P[p].coins = Math.max(0, S.P[p].coins + d); log(PN[p] + "：コイン " + (d > 0 ? "+" : "") + d + "（" + S.P[p].coins + "）", p); render(); }
 
 /* ---- which cards / zones are actionable ---- */
-function freeToAct(){ return S && S.winner == null && (!S.pending || S.pending.type === "resolve"); }
+function freeToAct(){ return S && S.winner == null && (!S.pending || S.pending.type === "resolve") && !(netOn() && actor() !== NET.me); }
 function isAct(u){
 	if (!freeToAct() || (S.pending && S.pending.type === "resolve")) return false;
 	var L = locate(u), p = S.tp; if (!L) return false;
@@ -1189,6 +1253,7 @@ function ldeckUsable(p){
 }
 function ldeckAction(p, u){
 	var r = CR(u);
+	if (netOn() && p !== NET.me) return null;
 	if (S.pending && S.pending.type !== "resolve") return null;
 	if (S.pending) return null;
 	if (isLrigR(r)) {
@@ -1226,6 +1291,10 @@ function renderActBar(){
 			case "LRIG": hTxt = tag + "センタールリグをクリックでアタック。"; b.push(btn("ターン終了", "nextPhase()", "end")); break;
 		}
 		if (["ENER", "GROW", "MAIN", "ARTS1", "ARTS2", "SIGNI"].indexOf(S.phase) >= 0 && S.phase !== "ARTS2") b.push(btn("ターン終了", "skipToEnd()", "end"));
+	}
+	if (netOn() && S.winner == null && actor() !== NET.me) {
+		hTxt = '<span class="ptag p' + actor() + '">' + PN[actor()] + '</span> ' + (S.pending && S.pending.type !== "resolve" ? "の判断待ち" : "の操作を待っています") + '（割り込みは右クリックで手動処理）';
+		b = [];
 	}
 	hint.innerHTML = hTxt;
 	btns.innerHTML = b.join("");
@@ -1270,7 +1339,7 @@ function clickZone(p, k){
 	if (UI.sel) { UI.sel = null; render(); }
 }
 function openLdeck(p){
-	var hidden = S.hideOpp && p !== actor();
+	var hidden = S.hideOpp && p !== viewSeat();
 	if (hidden) return toast("相手のルリグデッキは見られません");
 	var h = '<div class="pick">';
 	S.P[p].ldeck.forEach(function(u){
@@ -1289,6 +1358,7 @@ document.addEventListener("keydown", function(e){
 	if (!S || !document.getElementById("scBattle").classList.contains("on")) return;
 	if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
 	if (e.key === "Escape") { UI.sel = null; hideCtx(); render(); }
+	if ((e.key === "v" || e.key === "V") && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ""))) { e.preventDefault(); toggleView(); }
 });
 // カード詳細：PC はマウスオーバー、手機はタップ（下から出るパネル）
 function previewHtml(u, fromModal){
@@ -1398,7 +1468,7 @@ function cardMenu(u, x, y){
 	if (L.zone === "check" || L.zone === "ltrash") it.push(mv(u, "ltrash", "top", "ルリグトラッシュへ"));
 	if (isArtsR(r) || isPieceR(r) || isLrigR(r) || isAssistR(r)) { if (L.zone !== "ldeck") it.push(mv(u, "ldeck", "top", "ルリグデッキへ")); }
 	it = it.filter(function(x){ return x === "-" || (Array.isArray(x) && typeof x[1] === "function"); });
-	ctxShow(it, (C(u).up || L.zone === "hand" ? r[NAME] : "（裏向き）") + "　[" + PN[o] + "]", x, y);
+	ctxShow(it, (C(u).up || (L.zone === "hand" && visibleTo(u, "hand", L.p)) ? r[NAME] : "（裏向き）") + "　[" + PN[o] + "]", x, y);
 }
 function zoneMenu(p, k, x, y){
 	var P = S.P[p], it = [];
@@ -1426,6 +1496,7 @@ function zoneMenu(p, k, x, y){
 	ctxShow(it, PN[p] + "：" + (LAY[k] ? LAY[k].name : k), x, y);
 }
 function peek(p, n){
+	if (netOn() && p !== NET.me) return toast("相手のデッキは見られません");
 	var top = S.P[p].deck.slice(-n).reverse();
 	setTimeout(function(){
 		var h = '<div style="font-size:12px;color:#777;margin-bottom:6px">左が一番上。右クリックで移動できます。</div><div class="pick">';
@@ -1452,7 +1523,7 @@ function fitBoard(){
 window.addEventListener("resize", function(){ if (S) fitBoard(); });
 window.addEventListener("orientationchange", function(){ setTimeout(function(){ if (S) fitBoard(); }, 300); });
 function toggleLog(){ document.getElementById("bSide").classList.toggle("open"); }
-function quitBattle(){ if (confirm("対戦をやめてホームにもどりますか？")) { go("home"); } }
+function quitBattle(){ if (confirm(NET.me != null ? "対戦をやめて部屋から退出しますか？" : "対戦をやめてホームにもどりますか？")) { if (NET.me != null) leaveRoom(); go("home"); } }
 function showRulesModal(){ showModal("このシミュレーターの自動処理", RULES_HTML, [{label: "とじる", fn: closeModal}]); }
 var RULES_HTML =
 	'<h3>自動で処理すること（第一層）</h3>' +
@@ -1504,6 +1575,231 @@ setLayout(false);
 (function(){
 	try { var s = sessionStorage.getItem("WXB_SCREEN"); if (s === "setup" || s === "rules") go(s); } catch(e) {}
 })();
+
+/* =====================================================================
+   ONLINE（PeerJS / WebRTC・信任制）
+   房主＝P1、加入者＝P2。每次 render 時若 S 有變就整包送出（last-write-wins）。
+   もどす：snap() 標記的復原點雙方同步記錄；按もどす送請求，對方同意後由對方倒回並送回結果。
+   ===================================================================== */
+var NET = {peer: null, conn: null, me: null, isHost: false, inGame: false, code: "", applying: false, last: null, snapFlag: false, sendReset: false, oppDeck: null, pendKey: null, ask: null};
+function netOn(){ return NET.me != null && NET.inGame && !!S; }
+function netOpen(){ return !!(NET.conn && NET.conn.open); }
+function netSend(m){ if (netOpen()) { try { NET.conn.send(m); } catch(e) {} } }
+function netStat(msg, ng){ var e = document.getElementById("oStat"); if (e) { e.textContent = msg || ""; e.style.color = ng ? "#dc2626" : "#16a34a"; } NET.statMsg = msg; netBadge(); }
+function netBadge(){
+	var b = document.getElementById("netBadge"); if (!b) return;
+	if (NET.me == null || !NET.inGame) { b.style.display = "none"; return; }
+	var ok = netOpen();
+	b.style.display = "";
+	b.style.color = ok ? "#16a34a" : "#dc2626";
+	b.textContent = "🌐 " + PN[NET.me] + (ok ? "" : "（切断・" + (NET.isHost ? "再接続待ち" : "タップで再接続") + "）");
+	var h = document.getElementById("optHideL"); if (h) h.style.display = "none";
+}
+function netBadgeClick(){ if (!netOpen() && !NET.isHost && NET.code) { netStat("再接続中…"); reconnectGuest(); } }
+
+/* ---- lobby ---- */
+function fillOnline(){
+	var sel = document.getElementById("oDeck"), keep = sel.value;
+	sel.innerHTML = deckOptions();
+	var saved = null; try { saved = localStorage.getItem("WXB_ODECK"); } catch(e) {}
+	sel.value = keep || saved || "S|15"; if (!sel.value) sel.value = "S|0";
+	sel.onchange = function(){
+		document.getElementById("oCode").style.display = this.value === "C|" ? "block" : "none";
+		if (this.value !== "C|") try { localStorage.setItem("WXB_ODECK", this.value); } catch(e) {}
+		netSendDeck(); lobbyRender();
+	};
+	document.getElementById("oCode").oninput = function(){ netSendDeck(); lobbyRender(); };
+	document.getElementById("oCode").style.display = sel.value === "C|" ? "block" : "none";
+	lobbyRender();
+}
+function myOnlineDeck(){
+	var v = document.getElementById("oDeck").value;
+	if (v === "C|") { var t = document.getElementById("oCode").value.trim(); return t ? {name: "貼ったデッキ", code: t} : null; }
+	return deckByValue(v);
+}
+function netSendDeck(){ if (!NET.isHost && netOpen() && !NET.inGame) netSend({t: "deck", deck: myOnlineDeck()}); }
+function lobbyRender(){
+	var on = NET.peer != null;
+	document.getElementById("oIdle").style.display = on ? "none" : "";
+	document.getElementById("oActive").style.display = on ? "" : "none";
+	document.getElementById("oHostOpt").style.display = NET.isHost ? "" : "none";
+	var me = myOnlineDeck(), h = "";
+	if (on) {
+		h += '<span class="ptag p' + (NET.me || 0) + '">' + PN[NET.me || 0] + '</span> じぶん：' + esc(me ? me.name : "（デッキ未選択）") + '<br>';
+		var o = NET.isHost ? NET.oppDeck : null;
+		h += '<span class="ptag p' + (1 - (NET.me || 0)) + '">' + PN[1 - (NET.me || 0)] + '</span> 相手：' + (netOpen() ? (NET.isHost ? esc(o ? o.name : "（デッキ未選択）") : "接続中") : "未接続");
+		if (!NET.isHost && netOpen()) h += '<br><span style="color:var(--muted)">ホスト（P1）が対戦を開始するのを待っています…</span>';
+	}
+	document.getElementById("oPlayers").innerHTML = h;
+	var st = document.getElementById("oStart"); if (st) st.disabled = !(NET.isHost && netOpen() && me && NET.oppDeck);
+}
+function copyRoomCode(){ try { navigator.clipboard.writeText(NET.code); toast("コピーしました"); } catch(e) {} }
+
+/* ---- PeerJS ---- */
+function peerOpts(){
+	var q = new URLSearchParams(location.search), o = {debug: 1};
+	if (q.get("peerhost")) { o.host = q.get("peerhost"); o.port = +(q.get("peerport") || 9000); o.path = q.get("peerpath") || "/"; o.secure = q.get("peersecure") === "1"; }
+	return o;
+}
+function loadPeer(cb){
+	if (typeof Peer !== "undefined") return cb();
+	netStat("接続部品を読み込み中…");
+	var s = document.createElement("script");
+	s.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+	s.onload = function(){ cb(); };
+	s.onerror = function(){ netStat("接続部品（PeerJS）を読み込めませんでした。ネット接続を確認してください。", true); };
+	document.head.appendChild(s);
+}
+function hostRoom(){
+	if (NET.peer) return;
+	if (!myOnlineDeck()) return netStat("デッキをえらんでください", true);
+	loadPeer(function(){
+		var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = ""; for (var i = 0; i < 6; i++) code += A[Math.floor(Math.random() * A.length)];
+		NET.code = code; NET.isHost = true; NET.me = 0; netStat("部屋をつくっています…");
+		var peer = NET.peer = new Peer("wxbattle-" + code, peerOpts());
+		peer.on("open", function(){
+			document.getElementById("oCodeTxt").textContent = code; document.getElementById("oCodeRow").style.display = "";
+			netStat("相手の参加を待っています…（コードを相手に送ってください）"); lobbyRender();
+		});
+		peer.on("connection", function(c){
+			if (netOpen()) { c.on("open", function(){ c.send({t: "full"}); setTimeout(function(){ c.close(); }, 500); }); return; }
+			setupConn(c);
+		});
+		peer.on("error", function(e){
+			if (e.type === "unavailable-id") { leaveRoom(); hostRoom(); return; }
+			netStat("エラー：" + (e.type || e), true);
+		});
+		peer.on("disconnected", function(){ if (NET.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch(x) {} } });
+		lobbyRender();
+	});
+}
+function joinRoom(){
+	if (NET.peer) return;
+	var code = document.getElementById("oJoin").value.trim().toUpperCase();
+	if (code.length !== 6) return netStat("6文字のコードを入力してください", true);
+	if (!myOnlineDeck()) return netStat("デッキをえらんでください", true);
+	NET.code = code; NET.isHost = false; NET.me = 1;
+	loadPeer(function(){ netStat("接続中…"); connectGuest(); lobbyRender(); });
+}
+function connectGuest(){
+	var peer = NET.peer = new Peer(peerOpts());
+	peer.on("open", function(){ setupConn(peer.connect("wxbattle-" + NET.code, {reliable: true})); });
+	peer.on("error", function(e){
+		if (e.type === "peer-unavailable") { netStat("部屋 " + NET.code + " が見つかりません（コード違い、または相手が退出）", true); if (!NET.inGame) leaveRoom(true); return; }
+		netStat("エラー：" + (e.type || e), true);
+	});
+}
+function reconnectGuest(){
+	try { if (NET.peer) NET.peer.destroy(); } catch(e) {}
+	NET.peer = null; NET.conn = null; connectGuest();
+}
+function setupConn(c){
+	NET.conn = c;
+	c.on("open", function(){
+		if (NET.isHost) {
+			netStat("相手（P2）が参加しました");
+			if (NET.inGame) { NET.last = JSON.stringify(S); netSend({t: "state", s: NET.last, reset: true}); log("🌐 P2 が再接続しました", -2); render(); }
+		} else {
+			netStat("接続しました（あなたは P2）");
+			netSend({t: "hello", deck: myOnlineDeck(), resume: NET.inGame});
+		}
+		lobbyRender(); netBadge();
+	});
+	c.on("data", onNetData);
+	c.on("close", function(){
+		if (NET.conn !== c) return;
+		NET.conn = null; netStat("接続が切れました", true); lobbyRender(); netBadge();
+		if (NET.inGame) toast("🌐 接続が切れました" + (NET.isHost ? "（相手は同じコードで再接続できます）" : "（上の 🌐 をタップで再接続）"));
+	});
+	c.on("error", function(e){ netStat("接続エラー：" + (e.type || e), true); });
+}
+function leaveRoom(keepStatus){
+	netSend({t: "bye"});
+	var cn = NET.conn, pr = NET.peer;
+	setTimeout(function(){ try { if (cn) cn.close(); } catch(e) {} try { if (pr) pr.destroy(); } catch(e) {} }, 150);
+	NET.conn = null; NET.peer = null; NET.me = null; NET.isHost = false; NET.inGame = false; NET.oppDeck = null; NET.last = null; NET.snapFlag = false;
+	var cr = document.getElementById("oCodeRow"); if (cr) cr.style.display = "none";
+	if (!keepStatus) netStat("");
+	document.getElementById("netAsk").style.display = "none";
+	var h = document.getElementById("optHideL"); if (h) h.style.display = "";
+	netBadge();
+	if (document.getElementById("scOnline").classList.contains("on")) lobbyRender();
+}
+window.addEventListener("beforeunload", function(){ try { if (NET.peer) NET.peer.destroy(); } catch(e) {} });
+
+/* ---- start / sync ---- */
+function netStart(){
+	var me = myOnlineDeck(), op = NET.oppDeck;
+	if (!me || !op || !netOpen()) return;
+	var probs = [];
+	[me, op].forEach(function(d, p){ var m = deckProblems(parseDeckCode(d.code)); if (m.length) probs.push("P" + (p + 1) + "「" + d.name + "」：" + m.join("、")); });
+	if (probs.length && !confirm("デッキに問題があります：\n" + probs.join("\n") + "\n\nこのまま対戦しますか？")) return;
+	var f = document.querySelector('input[name="oFirst"]:checked').value;
+	NET.inGame = true; NET.last = null; NET.snapFlag = false; NET.sendReset = true; NET.pendKey = null;
+	newGame([me, op], f === "r" ? (Math.random() < 0.5 ? 0 : 1) : +f, true, document.getElementById("oMull").checked);
+	render();
+}
+function netLobby(){ if (!NET.isHost) return; netSend({t: "lobby"}); NET.inGame = false; closeModal(); go("online"); netStat("同じ相手ともう一度：デッキと先攻を決めてスタート"); }
+// render() の最初で呼ぶ：変化があれば送信
+function netAfterRender(){
+	if (!netOn() || NET.applying || !netOpen()) return;
+	var j = JSON.stringify(S);
+	if (j === NET.last) return;
+	netSend({t: "state", s: j, snap: NET.snapFlag, reset: NET.sendReset});
+	NET.last = j; NET.snapFlag = false; NET.sendReset = false;
+}
+function ensureAliases(){ for (var k in S.cards) if (!DB[S.cards[k].id]) aliasRow(S.cards[k].id); }
+function applyRemote(s){
+	NET.applying = true;
+	S = JSON.parse(s); NET.last = s; ensureAliases();
+	UI.sel = null; hideCtx();
+	if (!document.getElementById("scBattle").classList.contains("on")) { document.getElementById("optHide").checked = true; go("battle"); }
+	else render();
+	NET.applying = false;
+	maybeOpenPending();
+}
+function maybeOpenPending(){
+	var pd = S && S.pending;
+	if (!pd || pd.type === "resolve" || pd.p !== NET.me) { if (NET.pendKey && document.getElementById("modal").style.display === "flex" && (!pd || pd.p !== NET.me || pd.type === "resolve") && /マリガン|ガード|ライフバースト|手札を捨てる/.test(document.getElementById("mH").textContent)) closeModal(); NET.pendKey = null; return; }
+	var k = JSON.stringify(pd);
+	if (k !== NET.pendKey || document.getElementById("modal").style.display !== "flex") openPendingModal();
+}
+function onNetData(m){
+	if (!m || !m.t) return;
+	switch (m.t) {
+		case "full": netStat("部屋が満員です", true); leaveRoom(true); break;
+		case "bye": netStat("相手が退出しました", true); if (NET.inGame) toast("🌐 相手が退出しました"); break;
+		case "hello": case "deck":
+			if (!NET.isHost) break;
+			NET.oppDeck = m.deck && m.deck.code ? {name: String(m.deck.name || "相手のデッキ").slice(0, 60), code: String(m.deck.code)} : null;
+			lobbyRender(); break;
+		case "lobby":
+			if (NET.isHost) break;
+			NET.inGame = false; closeModal(); go("online"); netStat("ホストが次の対戦を準備しています…"); break;
+		case "state":
+			if (m.reset) { UNDO = []; NET.snapFlag = false; NET.inGame = true; NET.pendKey = null; }
+			else if (netOn()) {
+				if (NET.snapFlag) { UNDO.pop(); NET.snapFlag = false; }
+				if (m.snap && NET.last) { UNDO.push(NET.last); if (UNDO.length > 120) UNDO.shift(); }
+			}
+			applyRemote(m.s); break;
+		case "undoReq": netAsk("相手が「もどす」（1つ前の状態に戻す）を求めています", function(ok){
+			if (!ok || !UNDO.length) { netSend({t: "undoNo", none: ok && !UNDO.length}); return; }
+			S = JSON.parse(UNDO.pop()); NET.last = JSON.stringify(S); NET.snapFlag = false; UI.sel = null; closeModal();
+			netSend({t: "undoOk", s: NET.last}); log("↶ もどしました（双方の承認）", -2); render(); maybeOpenPending();
+		}); break;
+		case "undoOk":
+			if (UNDO.length) UNDO.pop(); NET.snapFlag = false; closeModal(); applyRemote(m.s); toast("もどしました"); break;
+		case "undoNo": toast(m.none ? "もどせる操作がありません" : "相手が「もどす」をことわりました"); break;
+	}
+}
+function netUndoReq(){
+	if (!netOpen()) return toast("相手と接続されていません");
+	if (!UNDO.length) return toast("もどせる操作がありません");
+	netSend({t: "undoReq"}); toast("相手に「もどす」の承認を求めています…");
+}
+function netAsk(text, cb){ NET.ask = cb; document.getElementById("netAskT").textContent = text; document.getElementById("netAsk").style.display = "block"; }
+function netAskAns(ok){ document.getElementById("netAsk").style.display = "none"; var cb = NET.ask; NET.ask = null; if (cb) cb(ok); }
 </script>
 </body>
 </html>
