@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T18:02:13.599Z",
+  "updated": "2026-12-14T18:02:11.431Z",
   "source": "https://yuyu-tei.jp/",
   "count": 5303,
   "failed_sets": [],
@@ -75,7 +75,7 @@
       "sold_out": false
     },
     "WX26-P2-009": {
-      "price": 1980,
+      "price": 2480,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx26p2/10017",
       "sold_out": false
     },
@@ -145,7 +145,7 @@
       "sold_out": false
     },
     "WX26-P2-LRe01": {
-      "price": 2980,
+      "price": 3480,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx26p2/10251",
       "sold_out": false
     },
@@ -157,7 +157,7 @@
     "WX26-P2-LRe03": {
       "price": 6980,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx26p2/10253",
-      "sold_out": false
+      "sold_out": true
     },
     "WX26-P2-LRe04": {
       "price": 12800,
@@ -787,7 +787,7 @@
     "WX26-P1-006": {
       "price": 3480,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx26p1/10011",
-      "sold_out": true
+      "sold_out": false
     },
     "WX26-P1-007": {
       "price": 500,
@@ -2175,7 +2175,7 @@
       "sold_out": false
     },
     "WX25-P3-007": {
-      "price": 2980,
+      "price": 3480,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p3/10013",
       "sold_out": false
     },
@@ -2315,7 +2315,7 @@
       "sold_out": true
     },
     "WX25-P3-058U": {
-      "price": 6980,
+      "price": 7980,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p3/10137",
       "sold_out": true
     },
@@ -2855,9 +2855,9 @@
       "sold_out": true
     },
     "WX25-P2-001": {
-      "price": 2980,
+      "price": 3480,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p2/10001",
-      "sold_out": true
+      "sold_out": false
     },
     "WX25-P2-002": {
       "price": 580,
@@ -2895,9 +2895,9 @@
       "sold_out": false
     },
     "WX25-P2-009": {
-      "price": 5980,
+      "price": 6980,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p2/10017",
-      "sold_out": true
+      "sold_out": false
     },
     "WX25-P2-010": {
       "price": 7980,
@@ -3047,7 +3047,7 @@
     "WX25-P2-060U": {
       "price": 12800,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p2/10137",
-      "sold_out": true
+      "sold_out": false
     },
     "WX25-P2-063U": {
       "price": 6980,
@@ -4010,7 +4010,7 @@
       "sold_out": false
     },
     "WX25-P1-064": {
-      "price": 220,
+      "price": 320,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p1/10145",
       "sold_out": true
     },
@@ -4070,12 +4070,12 @@
       "sold_out": false
     },
     "WX25-P1-098": {
-      "price": 80,
+      "price": 120,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p1/10213",
       "sold_out": true
     },
     "WX25-P1-100": {
-      "price": 80,
+      "price": 120,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25p1/10217",
       "sold_out": true
     },
@@ -4377,7 +4377,7 @@
     "WX25-CP1-008U": {
       "price": 1980,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25cp1/10016",
-      "sold_out": false
+      "sold_out": true
     },
     "WX25-CP1-038": {
       "price": 420,
@@ -4920,7 +4920,7 @@
       "sold_out": false
     },
     "WX25-CP1-TKR22": {
-      "price": 120,
+      "price": 180,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx25cp1/10226",
       "sold_out": false
     },
@@ -5270,7 +5270,7 @@
       "sold_out": false
     },
     "WX24-P4-009": {
-      "price": 500,
+      "price": 580,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx24p4/10017",
       "sold_out": false
     },
@@ -5360,7 +5360,7 @@
       "sold_out": true
     },
     "WX24-P4-049": {
-      "price": 320,
+      "price": 500,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx24p4/10127",
       "sold_out": true
     },
@@ -6665,7 +6665,7 @@
       "sold_out": false
     },
     "WX24-P2-010": {
-      "price": 780,
+      "price": 980,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx24p2/10019",
       "sold_out": true
     },
@@ -6965,7 +6965,7 @@
       "sold_out": false
     },
     "WX24-P2-060": {
-      "price": 220,
+      "price": 320,
       "url": "https://yuyu-tei.jp/sell/wx/card/wx24p2/10129",
       "sold_out": true
     },
@@ -8065,7 +8065,7 @@
       "sold_out": true
     },
     "WXDi-P16-049": {
-      "price": 180,
+      "price": 120,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi16/10104",
       "sold_out": false
     },
@@ -8465,7 +8465,7 @@
       "sold_out": false
     },
     "WXDi-P16-081": {
-      "price": 220,
+      "price": 320,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi16/10168",
       "sold_out": false
     },
@@ -8540,7 +8540,7 @@
       "sold_out": false
     },
     "WXDi-P15-003": {
-      "price": 180,
+      "price": 220,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi15/10005",
       "sold_out": false
     },
@@ -8570,7 +8570,7 @@
       "sold_out": false
     },
     "WXDi-P15-009": {
-      "price": 120,
+      "price": 180,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi15/10020",
       "sold_out": false
     },
@@ -8592,7 +8592,7 @@
     "WXDi-P15-049": {
       "price": 220,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi15/10103",
-      "sold_out": false
+      "sold_out": true
     },
     "WXDi-P15-050": {
       "price": 120,
@@ -8615,12 +8615,12 @@
       "sold_out": false
     },
     "WXDi-P15-054": {
-      "price": 120,
+      "price": 180,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi15/10113",
       "sold_out": false
     },
     "WXDi-P15-055": {
-      "price": 120,
+      "price": 180,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi15/10115",
       "sold_out": false
     },
@@ -8895,7 +8895,7 @@
       "sold_out": false
     },
     "WXDi-P15-076": {
-      "price": 80,
+      "price": 120,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi15/10157",
       "sold_out": false
     },
@@ -9127,7 +9127,7 @@
     "WXDi-CP02-053": {
       "price": 320,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdicp02/10109",
-      "sold_out": false
+      "sold_out": true
     },
     "WXDi-CP02-054": {
       "price": 320,
@@ -9530,7 +9530,7 @@
       "sold_out": false
     },
     "WXDi-CP02-088": {
-      "price": 80,
+      "price": 120,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdicp02/10179",
       "sold_out": true
     },
@@ -11372,7 +11372,7 @@
     "WXDi-P12-073": {
       "price": 120,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi12/10150",
-      "sold_out": false
+      "sold_out": true
     },
     "WXDi-P12-076": {
       "price": 80,
@@ -11555,7 +11555,7 @@
       "sold_out": false
     },
     "WXDi-CP01-005": {
-      "price": 120,
+      "price": 180,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdicp01/10009",
       "sold_out": false
     },
@@ -12290,7 +12290,7 @@
       "sold_out": false
     },
     "WXDi-P11-046": {
-      "price": 320,
+      "price": 500,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi11/10097",
       "sold_out": true
     },
@@ -14335,7 +14335,7 @@
       "sold_out": false
     },
     "WXDi-P07-042": {
-      "price": 780,
+      "price": 980,
       "url": "https://yuyu-tei.jp/sell/wx/card/wxdi07/10087",
       "sold_out": true
     },
@@ -22445,7 +22445,7 @@
       "sold_out": false
     },
     "SPDi10-24": {
-      "price": 1280,
+      "price": 1480,
       "url": "https://yuyu-tei.jp/sell/wx/card/spdi10/10024",
       "sold_out": true
     },
@@ -22737,7 +22737,7 @@
     "SPDi02-06": {
       "price": 2480,
       "url": "https://yuyu-tei.jp/sell/wx/card/spdi02/10006",
-      "sold_out": false
+      "sold_out": true
     },
     "SPDi02-07": {
       "price": 2480,
@@ -22860,7 +22860,7 @@
       "sold_out": true
     },
     "SPDi02-31": {
-      "price": 980,
+      "price": 1280,
       "url": "https://yuyu-tei.jp/sell/wx/card/spdi02/10031",
       "sold_out": false
     },
@@ -26247,7 +26247,7 @@
     "PR-023": {
       "price": 220,
       "url": "https://yuyu-tei.jp/sell/wx/card/promo-100/10023",
-      "sold_out": false
+      "sold_out": true
     },
     "PR-024": {
       "price": 220,
