@@ -577,7 +577,7 @@ function CR(u){ return R(S.cards[u].id); }
 function mk(id, p){ var u = S.seq++; S.cards[u] = {uid: u, id: id, owner: p, up: true, down: false, frozen: false, pmod: 0, perm: 0}; return u; }
 function shuffleArr(a){ for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function snap(){ if (netOn()) { if (NET.snapFlag) return; NET.snapFlag = true; } UNDO.push(JSON.stringify(S)); if (UNDO.length > 120) UNDO.shift(); }
-function undo(){ if (netOn()) return netUndoReq(); if (!UNDO.length) return toast("もどせる操作がありません"); S = JSON.parse(UNDO.pop()); UI.sel = null; closeModal(); render(); }
+function undo(){ if (FXBUSY) return toast("効果の処理中はもどせません"); if (netOn()) return netUndoReq(); if (!UNDO.length) return toast("もどせる操作がありません"); S = JSON.parse(UNDO.pop()); UI.sel = null; closeModal(); render(); }
 function log(m, p){
 	S.log.push({m: m, p: p == null ? -1 : p});
 	if (S.log.length > 400) S.log.shift();
@@ -608,6 +608,7 @@ function detach(u){ var L = locate(u); if (L) L.arr.splice(L.idx, 1); return L; 
 // 移動：to = {p, zone, slot?, pos:"top"|"bottom"}
 function moveTo(u, to){
 	var from = detach(u), c = C(u), P = S.P[to.p];
+	if (from && (from.zone === "signi" || from.zone === "lrig") && to.zone !== from.zone) clearModsOf(u);
 	var arr = to.zone === "signi" ? P.signi[to.slot] : to.zone === "lrig" ? P.lrig[to.slot] : P[to.zone];
 	if (to.pos === "bottom") arr.unshift(u); else arr.push(u);
 	// 公開状態
@@ -639,18 +640,20 @@ function drawN(p, n){
 	return got;
 }
 function enerFromDeck(p, n){ for (var i = 0; i < n; i++) { var u = topOf(S.P[p].deck); if (u == null) break; moveTo(u, {p: p, zone: "ener"}); } }
-function banish(u){
+function banish(u, by){
 	var L = locate(u); if (!L || L.zone !== "signi") return;
 	var owner = C(u).owner, stack = L.arr.slice();
 	stack.forEach(function(x){ if (x !== u) moveTo(x, {p: C(x).owner, zone: "trash"}); });
 	moveTo(u, {p: owner, zone: "ener"});
 	log(PN[owner] + "：" + R(C(u).id)[NAME] + " がバニッシュされた", owner);
+	if (typeof fire === "function") fire("banished", {u: u, p: owner, by: by});
 }
 function trashStack(arr){ arr.slice().forEach(function(x){ moveTo(x, {p: C(x).owner, zone: "trash"}); }); }
-function power(u){ var c = C(u), base = parseInt(CR(u)[POWER], 10); return (isNaN(base) ? 0 : base) + c.pmod + c.perm; }
 function limitOf(p){
 	var n = 0;
 	S.P[p].lrig.forEach(function(st){ var t = topOf(st); if (t != null) { var v = parseInt(CR(t)[LIMIT], 10); if (!isNaN(v)) n += v; } });
+	// 【リミットアッパー】：場のルリグが1体でレベル3以上なら +2
+	if (S.P[p].limitUpper) { var occ = S.P[p].lrig.filter(function(st){ return st.length; }).length; if (occ === 1 && centerLv(p) >= 3) n += 2; }
 	return n + limitMod(p);
 }
 /* ---- リミットの手動修正（中心分身右鍵）
@@ -670,7 +673,7 @@ function expireEnerLimit(p){
 }
 function centerLv(p){ var c = center(p); return c == null ? 0 : lvOf(CR(c)); }
 function fieldLvSum(p, exceptSlot){
-	var n = 0; S.P[p].signi.forEach(function(st, i){ if (i === exceptSlot) return; var t = topOf(st); if (t != null) n += lvOf(CR(t)); });
+	var n = 0; S.P[p].signi.forEach(function(st, i){ if (i === exceptSlot) return; var t = topOf(st); if (t != null) n += curLv(t); });
 	return n;
 }
 
@@ -678,7 +681,7 @@ function fieldLvSum(p, exceptSlot){
 function newGame(decks, first, hide, mull){
 	S = {v: 1, seq: 1, cards: {}, P: [blankPlayer(decks[0].name), blankPlayer(decks[1].name)], turn: 0, tp: first, first: first, phase: "SETUP",
 		winner: null, hideOpp: hide, pending: null, flags: {enerDone: false, grew: false, assistGrew: {}, attacked: {}, lrigAttacked: false}, log: []};
-	UNDO = []; UI.sel = null; UI.viewAs = null;
+	UNDO = []; UI.sel = null; UI.viewAs = null; FXBUSY = false; MANUAL_WAIT = null;
 	decks.forEach(function(d, p){
 		var dd = parseDeckCode(d.code), P = S.P[p];
 		dd.l.concat(dd.a, dd.p).forEach(function(id){ var u = mk(id, p); C(u).up = false; P.ldeck.push(u); });
@@ -714,6 +717,7 @@ function beginGame(){
 }
 function startTurn(){
 	S.flags = {enerDone: false, grew: false, assistGrew: {}, attacked: {}, lrigAttacked: false};
+	S.tf = [{}, {}];
 	log("──── ターン " + S.turn + "　" + PN[S.tp] + " ────", -2);
 	enterPhase("UP");
 }
@@ -735,12 +739,9 @@ function enterPhase(ph){
 		log(PN[p] + "：ドローフェイズ　" + got + "枚引く", p);
 		return enterPhase("ENER");
 	}
-	if (ph === "END") {
-		var over = P.hand.length - HAND_MAX;
-		if (over > 0) { S.pending = {type: "discard", p: p, n: over}; return; }
-		return finishTurn();
-	}
+	if (ph === "END") { log(PN[p] + "：エンドフェイズ", p); fire("turnEnd", {p: p}); return; }
 	log(PN[p] + "：" + PH_NAME[ph] + "フェイズ", ph === "ARTS2" ? opp(p) : p);
+	if (ph === "ARTS1") fire("atkStart", {p: p});
 }
 /* ---- 「次のドローフェイズは1枚まで」：牌組右鍵選單手動設定（抽完自動解除） ---- */
 function drawLimitReasons(p){ return S.P[p].drawLimit ? ["手動設定"] : []; }
@@ -748,24 +749,37 @@ function setDrawLimit(p, why, on){
 	S.P[p].drawLimit = on !== false; S.P[p].drawLimitWhy = why;
 	log(PN[p] + "：次のドローフェイズは" + (S.P[p].drawLimit ? "1枚まで（" + why + "）" : "通常どおり"), p);
 }
+// エンドフェイズ：「ターン終了時」の誘発を解決した後に手札上限
+function endCheck(){
+	var p = S.tp, over = S.P[p].hand.length - HAND_MAX;
+	if (over > 0) { S.pending = {type: "discard", p: p, n: over}; return; }
+	finishTurn();
+}
 function finishTurn(){
 	S.pending = null;
 	for (var u in S.cards) S.cards[u].pmod = 0;
+	expireMods();
 	log(PN[S.tp] + "：ターン終了", S.tp);
 	S.turn++; S.tp = opp(S.tp);
 	startTurn();
 }
 function nextPhase(){
 	if (S.pending || S.winner != null) return;
-	var i = PH.indexOf(S.phase);
-	snap();
-	if (S.phase === "LRIG") enterPhase("END");
-	else enterPhase(PH[i + 1]);
-	render(); if (S.pending) openPendingModal();
+	var i = PH.indexOf(S.phase), nx = S.phase === "LRIG" ? "END" : PH[i + 1];
+	runAct(S.tp, async function(){ await goPhase(nx); });
 }
 function skipToEnd(){
 	if (S.pending || S.winner != null) return;
-	snap(); enterPhase("END"); render(); if (S.pending) openPendingModal();
+	runAct(S.tp, async function(){ await goPhase("END"); });
+}
+async function goPhase(ph){
+	enterPhase(ph);
+	await resolveTrig();
+	if (ph === "END" && S.winner == null) {
+		var p = S.tp, over = S.P[p].hand.length - HAND_MAX;
+		if (over > 0) { await fxDiscard(p, over, null, "手札が" + HAND_MAX + "枚になるように" + over + "枚捨てる"); log(PN[p] + "：手札を " + over + " 枚捨てる", p); }
+		finishTurn();
+	}
 }
 
 /* ---- ener phase ---- */
@@ -773,7 +787,7 @@ function enerCharge(u){
 	snap();
 	var r = CR(u);
 	moveTo(u, {p: S.tp, zone: "ener"});
-	S.flags.enerDone = true;
+	S.flags.enerDone = true; tf(S.tp).enerCharged = true;
 	log(PN[S.tp] + "：エナチャージ（" + r[NAME] + "）", S.tp);
 	enterPhase("GROW"); render();
 }
@@ -808,12 +822,14 @@ function doGrow(p, slot, u){
 	payCost(p, cost, "グロウ：" + r[NAME], function(){
 		var st = S.P[p].lrig[slot], prev = topOf(st), down = prev != null && C(prev).down;
 		detach(u); st.push(u); C(u).up = true; C(u).down = down;
+		if (prev != null) clearModsOf(prev);
 		var coin = parseInt(r[COIN], 10); if (!isNaN(coin) && coin > 0) { S.P[p].coins += coin; }
 		if (slot === 1) { S.flags.grew = true; log(PN[p] + "：グロウ → " + r[NAME] + "（Lv" + r[LEVEL] + "）" + (coin > 0 ? "　コイン+" + coin : ""), p); }
 		else { S.flags.assistGrew[p + ":" + slot] = true; log(PN[p] + "：アシストルリグをグロウ → " + r[NAME] + (coin > 0 ? "　コイン+" + coin : ""), p); }
-		if (txt(r).indexOf("【出】") >= 0) S.pending = {type: "resolve", p: p, uid: u, what: "【出】能力", keep: true};
 		if (slot === 1 && S.phase === "GROW") enterPhase("MAIN");
-	});
+		if (hasFX(r)) onEnterField(u, p);
+		else if (txt(r).indexOf("【出】") >= 0) return "manual";
+	}, function(){ S.pending = {type: "resolve", p: p, uid: u, what: "【出】能力", keep: true}; });
 }
 
 /* ---- main phase: signi / spell / arts / piece ---- */
@@ -830,21 +846,32 @@ function playSigni(p, u, slot){
 	if (err) return toast(err);
 	var st = S.P[p].signi[slot];
 	if (st.length && !confirm("このシグニゾーンにある " + CR(topOf(st))[NAME] + " をトラッシュに置いて出しますか？")) return;
-	snap();
-	if (st.length) { log(PN[p] + "：" + CR(topOf(st))[NAME] + " をトラッシュへ（入れ替え）", p); trashStack(st); }
-	moveTo(u, {p: p, zone: "signi", slot: slot});
-	log(PN[p] + "：シグニ " + CR(u)[NAME] + " を場に出す", p);
-	if (txt(CR(u)).indexOf("【出】") >= 0) S.pending = {type: "resolve", p: p, uid: u, what: "【出】能力", keep: true};
-	UI.sel = null; render();
+	UI.sel = null;
+	var manual = false;
+	runAct(p, async function(){
+		if (st.length) { log(PN[p] + "：" + CR(topOf(st))[NAME] + " をトラッシュへ（入れ替え）", p); trashStack(st); }
+		moveTo(u, {p: p, zone: "signi", slot: slot});
+		log(PN[p] + "：シグニ " + CR(u)[NAME] + " を場に出す", p);
+		onEnterField(u, p);
+		if (!hasFX(CR(u)) && txt(CR(u)).indexOf("【出】") >= 0) manual = true;
+		await resolveTrig();
+		if (manual && onField(u)) S.pending = {type: "resolve", p: p, uid: u, what: "【出】能力", keep: true};
+	});
 }
 function useCard(p, u){
 	var r = CR(u), kind = isSpellR(r) ? "スペル" : isArtsR(r) ? "アーツ" : isPieceR(r) ? "ピース" : "";
 	if (kind === "スペル" && !(S.phase === "MAIN" && p === S.tp)) return toast("スペルは自分のメインフェイズに使えます");
 	if (kind !== "スペル" && !timingOK(p, r)) return toast("今は使えません（使用タイミング：" + (r[TIMING] || "なし") + "）");
+	var d = fxDefR(r), dest = kind === "スペル" ? "trash" : kind === "ピース" ? "ltrash" : "ltrash";
 	payCost(p, parseCost(r[COST]), kind + "：" + r[NAME], function(){
 		moveTo(u, {p: p, zone: "check"});
 		log(PN[p] + "：" + kind + "「" + r[NAME] + "」を使用", p);
-		S.pending = {type: "resolve", p: p, uid: u, what: kind + "の効果", dest: kind === "スペル" ? "trash" : "ltrash"};
+		var t = tf(p); if (kind === "アーツ") { t.arts = (t.arts || []).concat(colorsOf(r)); } if (kind === "スペル") t.spell = true;
+		if (d && d.use) return "fx";
+		S.pending = {type: "resolve", p: p, uid: u, what: kind + "の効果", dest: dest};
+	}, null, async function(){
+		await d.use(ctxFor(u));
+		var L = locate(u); if (L && L.zone === "check") moveTo(u, {p: p, zone: dest});
 	});
 }
 function finishResolve(){
@@ -853,76 +880,118 @@ function finishResolve(){
 	var L = locate(pd.uid);
 	if (pd.dest && L && L.zone === "check") moveTo(pd.uid, {p: C(pd.uid).owner, zone: pd.dest});
 	log(PN[pd.p] + "：" + pd.what + "の処理おわり", pd.p);
+	if (pd.wait) { S.pending = pd.back || null; render(); if (typeof netResDone === "function") netResDone(pd); var w = MANUAL_WAIT; MANUAL_WAIT = null; if (w) w(); return; }
 	S.pending = null;
-	if (pd.after === "lbnext") afterCrash(pd.lb);
 	render(); if (S.pending) openPendingModal();
+}
+// 手動処理を待つ（自動化されていないライフバースト等）：処理おわりで再開
+var MANUAL_WAIT = null;
+function waitManual(p, uid, what, dest){
+	return new Promise(function(res){
+		var back = S.pending;
+		S.pending = {type: "resolve", p: p, uid: uid, what: what, dest: dest, wait: true, back: back};
+		MANUAL_WAIT = res;
+		if (typeof netManualWait === "function") netManualWait(p);
+		render();
+	});
 }
 
 /* ---- attack ---- */
+async function payAtkTax(u){
+	var t = atkTaxOf(u), p = C(u).owner;
+	if (!t) return true;
+	if (!canAfford(p, {"無": t})) { toast(cname(u) + " は《無》×" + t + " を支払わないとアタックできません"); return false; }
+	return await fxPay(p, {"無": t}, "アタックするために《無》×" + t + " を支払う");
+}
 function attackSigni(u){
 	var L = locate(u), p = S.tp;
 	if (!L || L.zone !== "signi" || L.p !== p || C(u).down) return;
-	snap();
-	C(u).down = true;
-	var tslot = 2 - L.slot, def = topOf(S.P[opp(p)].signi[tslot]);
-	log(PN[p] + "：" + CR(u)[NAME] + "（" + power(u) + "）でアタック", p);
-	if (def != null) {
-		var a = power(u), d = power(def);
-		log("バトル：" + CR(u)[NAME] + " " + a + " vs " + CR(def)[NAME] + " " + d, -1);
-		if (a >= d) banish(def); else log("→ " + CR(def)[NAME] + " はバニッシュされない", -1);
-		render();
-	} else {
-		damage(opp(p), 1, "シグニのアタック");
-		render(); if (S.pending) openPendingModal();
-	}
+	if (cantAttack(u)) return toast(cname(u) + " はアタックできません");
+	runAct(p, async function(){
+		if (!await payAtkTax(u)) return;
+		C(u).down = true;
+		log(PN[p] + "：" + CR(u)[NAME] + "（" + power(u) + "）でアタック", p);
+		fire("attack", {u: u, p: p});
+		await resolveTrig(); ruleCheck();
+		if (!isSigniU(u) || S.winner != null) return;
+		var slot = locate(u).slot, def = topOf(S.P[opp(p)].signi[2 - slot]);
+		if (hasKw(u, "アサシン")) { log(CR(u)[NAME] + " は【アサシン】：正面とバトルせずダメージ", -1); def = null; }
+		if (def != null) {
+			var a = power(u), d = power(def);
+			log("バトル：" + CR(u)[NAME] + " " + a + " vs " + CR(def)[NAME] + " " + d, -1);
+			if (a >= d) {
+				var dp = d;
+				banish(def, u);
+				await resolveTrig();
+				var lan = kwsOf(u).filter(function(k){ return k.kw === "ランサー" || k.kw === "Sランサー"; });
+				for (var i = 0; i < lan.length && S.winner == null; i++) {
+					if (lan[i].arg && lan[i].arg.maxPow != null && dp > lan[i].arg.maxPow) continue;
+					log(CR(u)[NAME] + " の【" + lan[i].kw + "】", -1);
+					if (lan[i].kw === "Sランサー" && !S.P[opp(p)].life.length) { await damageA(opp(p), 1, u); }
+					else await crashA(opp(p), 1, u);
+				}
+			} else log("→ " + CR(def)[NAME] + " はバニッシュされない", -1);
+		} else {
+			await damageA(opp(p), hasKw(u, "ダブルクラッシュ") ? 2 : 1, u);
+		}
+	});
 }
 function attackLrig(){
 	var p = S.tp, c = center(p);
-	if (c == null || C(c).down || S.flags.lrigAttacked) return;
-	snap();
-	C(c).down = true; S.flags.lrigAttacked = true;
-	log(PN[p] + "：ルリグ " + CR(c)[NAME] + " でアタック", p);
-	var guards = S.P[opp(p)].hand.filter(function(x){ return hasGuard(CR(x)); });
-	if (guards.length) { S.pending = {type: "guard", p: opp(p)}; render(); openPendingModal(); }
-	else { log(PN[opp(p)] + "：ガードできるカードがない", opp(p)); damage(opp(p), 1, "ルリグのアタック"); render(); if (S.pending) openPendingModal(); }
-}
-function doGuard(u){
-	var p = S.pending.p;
-	snap(); S.pending = null;
-	if (u == null) { log(PN[p] + "：ガードしない", p); damage(p, 1, "ルリグのアタック"); }
-	else { moveTo(u, {p: p, zone: "trash"}); log(PN[p] + "：ガード（" + CR(u)[NAME] + " を捨てる）", p); }
-	closeModal(); render(); if (S.pending) openPendingModal();
+	if (c == null || C(c).down) return;
+	if (cantAttack(c)) return toast("ルリグはアタックできません");
+	runAct(p, async function(){
+		if (!await payAtkTax(c)) return;
+		C(c).down = true; S.flags.lrigAttacked = true;
+		log(PN[p] + "：ルリグ " + CR(c)[NAME] + " でアタック", p);
+		fire("attack", {u: c, p: p, lrig: true});
+		await resolveTrig(); ruleCheck();
+		if (S.winner != null) return;
+		var o = opp(p), tax = guardTax(o);
+		var guards = S.P[o].hand.filter(function(x){ return hasGuard(CR(x)); });
+		if (guards.length && tax && !canAfford(o, {"無": tax})) { log(PN[o] + "：【ガード】には《無》×" + tax + " が必要（支払えない）", o); guards = []; }
+		var g = null;
+		if (guards.length) {
+			var pick = await ask(o, {k: "pick", title: "ガードしますか？", text: "ルリグのアタック！【ガード】を持つカードを捨ててダメージを防げます" + (tax ? "（追加で《無》×" + tax + " が必要）" : "") + "。えらばなければダメージを受けます。", uids: guards, min: 0, max: 1});
+			if (pick && pick.length) {
+				if (tax && !await fxPay(o, {"無": tax}, "【ガード】の追加コスト《無》×" + tax)) pick = [];
+				if (pick.length) g = pick[0];
+			}
+		} else log(PN[o] + "：ガードできるカードがない", o);
+		if (g != null) { moveTo(g, {p: o, zone: "trash"}); log(PN[o] + "：ガード（" + CR(g)[NAME] + " を捨てる）", o); }
+		else { log(PN[o] + "：ガードしない", o); await damageA(o, hasKw(c, "ダブルクラッシュ") ? 2 : 1, c); }
+	});
 }
 // ダメージ：ライフクロスが無ければ敗北、あればクラッシュ
-function damage(p, n, why){
+async function damageA(p, n, by){
 	if (!S.P[p].life.length) { lose(p, "ライフクロスが無い状態でダメージ"); return; }
-	crash(p, n);
+	await crashA(p, n, by);
 }
-function crash(p, n){
-	var u = topOf(S.P[p].life);
-	if (u == null) return;
-	moveTo(u, {p: p, zone: "check"});
-	log(PN[p] + "：ライフクロスがクラッシュ → " + CR(u)[NAME] + (hasLB(CR(u)) ? "（ライフバースト）" : ""), p);
-	var lb = {p: p, uid: u, left: n - 1};
-	if (hasLB(CR(u))) S.pending = {type: "lb", p: p, lb: lb};
-	else afterCrash(lb);
-}
-function afterCrash(lb){
-	var L = locate(lb.uid);
-	if (L && L.zone === "check") moveTo(lb.uid, {p: lb.p, zone: "ener"});
-	if (lb.left > 0) crash(lb.p, lb.left);
-}
-function doLB(use){
-	var pd = S.pending; snap();
-	if (use) {
-		log(PN[pd.p] + "：ライフバースト発動（効果は手動で処理）", pd.p);
-		S.pending = {type: "resolve", p: pd.p, uid: pd.lb.uid, what: "ライフバースト", after: "lbnext", lb: pd.lb};
-	} else {
-		log(PN[pd.p] + "：ライフバーストを発動しない", pd.p);
-		S.pending = null; afterCrash(pd.lb);
+// クラッシュ（ライフバーストの確認・処理を含む）
+async function crashA(p, n, by){
+	for (var i = 0; i < n && S.winner == null; i++) {
+		var u = topOf(S.P[p].life);
+		if (u == null) return;
+		moveTo(u, {p: p, zone: "check"});
+		var r = CR(u);
+		log(PN[p] + "：ライフクロスがクラッシュ → " + r[NAME] + (hasLB(r) ? "（ライフバースト）" : ""), p);
+		if (by != null && onField(by) && C(by).owner !== p) fire("crash", {u: by, p: p});
+		if (hasLB(r)) {
+			var d = fxDefR(r);
+			var use = await ask(p, {k: "yn", title: "ライフバースト", html: '<div style="display:flex;gap:14px">' + imgTag(r[ID], 150) + '<div style="font-size:13px;line-height:1.6"><b>' + esc(r[NAME]) + '</b><br>' + txt(r) + '</div></div>' + (d && d.lb ? '' : '<div style="margin-top:8px;color:#c2410c">※このカードのライフバーストは手動処理です</div>'), yes: "発動する", no: "発動しない"});
+			if (use) {
+				log(PN[p] + "：ライフバースト発動", p);
+				if (d && d.lb) { await d.lb(ctxFor(u)); await resolveTrig(); ruleCheck(); }
+				else await waitManual(p, u, "ライフバースト");
+			} else log(PN[p] + "：ライフバーストを発動しない", p);
+		}
+		var L = locate(u);
+		if (L && L.zone === "check") moveTo(u, {p: p, zone: "ener"});
 	}
-	closeModal(); render(); if (S.pending) openPendingModal();
 }
+// 旧 API（右クリックの「クラッシュ1」など）
+function damage(p, n){ runAct(p, async function(){ await damageA(p, n); }, true); }
+function crash(p, n){ runAct(p, async function(){ await crashA(p, n); }, true); }
 
 /* ---- cost payment（エナゾーンから） ---- */
 function canPay(cardColorsList, cost){
@@ -962,41 +1031,29 @@ function autoPick(p, cost){
 	picked = picked.concat(others.slice(0, rest));
 	return picked;
 }
-function payCost(p, cost, title, onPaid){
+// onPaid（同期）を実行。戻り値 "fx" のときは afterFx（async）を runAct で実行。"manual" のときは onManual
+function payCost(p, cost, title, onPaid, onManual, afterFx){
 	var total = costTotal(cost);
-	if (total === 0) { snap(); onPaid(); render(); if (S.pending) openPendingModal(); return; }
-	if (S.P[p].ener.length < total) return toast("エナが足りません（必要 " + total + "）");
-	var sel = autoPick(p, cost);
-	var draw = function(){
-		var ok = canPay(sel.map(enerInfo), cost);
-		var h = '<div class="costline">コスト：' + costHtml(cost) + '　選択 ' + sel.length + ' / ' + total + '</div><div class="pick">';
-		S.P[p].ener.forEach(function(u){
-			var r = CR(u);
-			h += '<div class="pc' + (sel.indexOf(u) >= 0 ? " on" : "") + '" data-u="' + u + '">' + imgTag(r[ID], 96) + '<span class="cl">' + colorsOf(r).map(function(c){ return '<span class="dot" style="background:' + COL_HEX[c] + '"></span>'; }).join("") + (isMulti(r) ? '<b style="font-size:10px;background:#fff;border-radius:4px;padding:0 3px">MULTI</b>' : '') + '</span>' + esc(r[NAME]) + '</div>';
+	var go = function(sel){
+		runAct(p, async function(){
+			if (sel) { sel.forEach(function(u){ moveTo(u, {p: p, zone: "trash"}); }); if (sel.length) log(PN[p] + "：エナ " + sel.length + " 枚を支払う", p); }
+			var r = onPaid();
+			await resolveTrig();
+			if (r === "fx" && afterFx) { await afterFx(); }
+			if (r === "manual" && onManual) onManual();
 		});
-		h += '</div>';
-		showModal(PN[p] + "：" + title, h, [
-			{label: "キャンセル", fn: closeModal},
-			{label: ok ? "支払う" : "支払えない組み合わせ", cls: ok ? "pri" : "", fn: function(){
-				if (!canPay(sel.map(enerInfo), cost)) return toast("この組み合わせでは支払えません");
-				snap(); closeModal();
-				sel.forEach(function(u){ moveTo(u, {p: p, zone: "trash"}); });
-				log(PN[p] + "：エナ " + sel.length + " 枚を支払う", p);
-				onPaid(); UI.sel = null; render(); if (S.pending && S.pending.type !== "resolve") openPendingModal();
-			}}
-		]);
-		document.querySelectorAll("#mB .pc").forEach(function(el){
-			el.onclick = function(){ var u = +el.dataset.u, i = sel.indexOf(u); if (i >= 0) sel.splice(i, 1); else sel.push(u); draw(); };
-		});
+		UI.sel = null;
 	};
-	draw();
+	if (total === 0) return go([]);
+	if (S.P[p].ener.length < total) return toast("エナが足りません（必要 " + total + "）");
+	ask(p, {k: "pay", cost: cost, title: title}).then(function(sel){ if (sel) go(sel); });
 }
 
 /* =====================================================================
    PENDING（モーダルで判断するもの）
    ===================================================================== */
 function openPendingModal(){
-	var pd = S.pending; if (!pd) return;
+	var pd = S.pending; if (!pd || pd.type === "fx" || pd.type === "resolve") return;
 	if (netOn() && pd.p !== NET.me) return;
 	NET.pendKey = JSON.stringify(pd);
 	var P = S.P[pd.p];
@@ -1211,7 +1268,7 @@ function render(){
 		html += '<div class="zone" style="left:' + ri.x + 'px;top:' + ri.y + 'px;width:' + ri.w + 'px;height:' + ri.h + 'px;padding:8px 10px;font-size:12px;line-height:1.7">' +
 			'<span class="ptag p' + p + '">' + PN[p] + '</span> ' + (S.tp === p ? '<b style="color:#ff8f00">● ターン</b>' : '') + '<br>' +
 			'<span style="color:#555;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">' + esc(P.name) + '</span>' +
-			(OPPCUT && !mine ? '手札 <b>' + P.hand.length + '</b>　' : '') + 'Lv <b>' + centerLv(p) + '</b>　リミット <b>' + fieldLvSum(p, -1) + ' / ' + limitOf(p) + '</b>' + (limitMod(p) ? '<span style="color:' + (limitMod(p) > 0 ? '#16a34a' : '#dc2626') + ';font-weight:bold">（' + (limitMod(p) > 0 ? '+' : '') + limitMod(p) + '）</span>' : '') + '<br>' +
+			(OPPCUT && !mine ? '手札 <b>' + P.hand.length + '</b>　' : '') + 'Lv <b>' + centerLv(p) + '</b>　リミット <b>' + fieldLvSum(p, -1) + ' / ' + limitOf(p) + '</b>' + (limitMod(p) ? '<span style="color:' + (limitMod(p) > 0 ? '#16a34a' : '#dc2626') + ';font-weight:bold">（' + (limitMod(p) > 0 ? '+' : '') + limitMod(p) + '）</span>' : '') + (P.limitUpper ? '<span title="リミットアッパー" style="color:#7c3aed;font-weight:bold"> ⬆LU</span>' : '') + '<br>' +
 			(P.drawLimit ? '<b style="color:#dc2626">次のドロー1枚まで</b><br>' : '') +
 			'コイン <b>' + P.coins + '</b> <button class="btn" style="padding:0 6px" onclick="coin(' + p + ',-1)">－</button><button class="btn" style="padding:0 6px" onclick="coin(' + p + ',1)">＋</button></div>';
 		html += '</div>';
@@ -1238,7 +1295,8 @@ function isAct(u){
 	if (S.phase === "ENER" && L.p === p && (L.zone === "hand" || (L.zone === "signi" && L.top))) return true;
 	if (S.phase === "MAIN" && L.p === p && L.zone === "hand") { var r = CR(u); return (rType(r) === "シグニ" && !canPlaySigni(p, u, firstFree(p))) || isSpellR(r); }
 	if (S.phase === "SIGNI" && L.p === p && L.zone === "signi" && L.top && !C(u).down) return true;
-	if (S.phase === "LRIG" && L.p === p && L.zone === "lrig" && L.slot === 1 && !C(u).down && !S.flags.lrigAttacked) return true;
+	if (S.phase === "LRIG" && L.p === p && L.zone === "lrig" && L.slot === 1 && !C(u).down) return true;
+	if (S.phase === "MAIN" && L.p === p && (L.zone === "signi" || L.zone === "lrig") && L.top && usableActs(u).length) return true;
 	return false;
 }
 function firstFree(p){ for (var i = 0; i < 3; i++) if (!S.P[p].signi[i].length) return i; return 0; }
@@ -1275,6 +1333,9 @@ function renderActBar(){
 	pb.innerHTML = '<small>' + (S.turn ? "ターン " + S.turn : "準備") + '</small>' + (PH_NAME[S.phase] || "準備");
 	var hTxt = "";
 	if (S.winner != null) { hTxt = "ゲーム終了"; }
+	else if (S.pending && S.pending.type === "fx") {
+		hTxt = '<span class="ptag p' + S.pending.p + '">' + PN[S.pending.p] + '</span> 効果を処理しています…';
+	}
 	else if (S.pending) {
 		var pd = S.pending;
 		if (pd.type === "resolve") { hTxt = '<span class="ptag p' + pd.p + '">' + PN[pd.p] + '</span> ' + esc(CR(pd.uid)[NAME]) + " の" + pd.what + "を手動で処理してください（右クリックでカードを操作）。"; b.push('<button class="bigbtn go" onclick="finishResolve()">処理おわり</button>'); }
@@ -1325,6 +1386,7 @@ document.addEventListener("click", function(e){
 function clickCard(u){
 	var L = locate(u), r = CR(u), p = S.tp;
 	if (S.phase === "ENER") return enerCharge(u);
+	if (S.phase === "MAIN" && (L.zone === "signi" || L.zone === "lrig")) return openActs(u);
 	if (S.phase === "MAIN" && L.zone === "hand") {
 		if (isSpellR(r)) return useCard(p, u);
 		UI.sel = {kind: "signi", uid: u}; render(); return;
@@ -1372,7 +1434,7 @@ function previewHtml(u, fromModal){
 	[[TYPE, ""], [CLASS, ""], [COLOR, "色:"], [LEVEL, "Lv"], [LIMIT, "リミット"], [POWER, "パワー"], [COST, "コスト"], [TIMING, ""]].forEach(function(m){ if (r[m[0]]) meta.push(m[1] + r[m[0]]); });
 	if (hasLB(r)) meta.push("LB");
 	var pw = L && L.zone === "signi" ? '<div style="font-weight:bold;color:#16a34a">現在のパワー ' + power(u) + '</div>' : "";
-	return '<div class="pvimg">' + imgTag(r[ID], 180, 'onerror="this.style.display=\'none\'"') + '</div><div class="nm">' + esc(r[NAME]) + '</div><div class="mt"><span class="ptag p' + c.owner + '">' + PN[c.owner] + '</span> ' + esc(c.id) + '　' + esc(meta.join(" / ")) + '</div>' + pw + '<div class="tx">' + txt(r) + '</div>';
+	return '<div class="pvimg">' + imgTag(r[ID], 180, 'onerror="this.style.display=\'none\'"') + '</div><div class="nm">' + esc(r[NAME]) + (hasFX(r) ? ' <span style="font-size:11px;background:#16a34a;color:#fff;border-radius:6px;padding:1px 6px">⚙ 自動処理</span>' : (txt(r) ? ' <span style="font-size:11px;background:#9ca3af;color:#fff;border-radius:6px;padding:1px 6px">手動</span>' : '')) + '</div><div class="mt"><span class="ptag p' + c.owner + '">' + PN[c.owner] + '</span> ' + esc(c.id) + '　' + esc(meta.join(" / ")) + '</div>' + pw + '<div class="tx">' + txt(r) + '</div>';
 }
 function showSheet(u, fromModal){
 	var sh = document.getElementById("sheet");
@@ -1540,8 +1602,12 @@ var RULES_HTML =
 	'・リミット：中心分身を右クリック（長按）で ±1 できる。「次の自分のエナフェイズ終了時まで」は自動で元に戻る。<br>' +
 	'・エンド：手札が' + HAND_MAX + '枚を超えていたら捨てる。「ターン終了時まで」のパワー修正をリセット。<br>' +
 	'・コストの支払い：エナゾーンから自動で候補を選択（変更可）。色・多色・【マルチエナ】を判定。<br>' +
+	'<h3>カード効果の自動処理（第一彈・テスト中）</h3>' +
+	'カード詳細に <b style="color:#16a34a">⚙ 自動処理</b> と表示されるカードは、【出】【自】【起】【常】、アーツ・スペル・ライフバーストの効果を自動で処理します（対象やコストの選択は画面で選ぶ。オンライン対戦では選ぶ側の端末に表示）。【起】能力はメインフェイズに場のカードをクリック。<br>' +
+	'現在の対応：WHITE ALT HOPE（WX24-D1）・RED ALT AMBITION（WX24-D2）＋共通カード（ドロー・エンハンス、ミラクル・チャージング、サーバント #）。判定は官網 Q&A（js/qa_batch1.json）に準拠。<br>' +
+	'キーワード：【アサシン】【ランサー】【Sランサー】【ダブルクラッシュ】【シャドウ】、能力を失う、アタックできない、【ガード】の追加コスト、【リミットアッパー】、リコレクト、ルール処理（パワー0以下・レベル超過）。<br>' +
 	'<h3>手動で処理すること</h3>' +
-	'カードの効果（【出】【自】【起】【常】、スペル・アーツ・ピース・ライフバーストの効果など）は自動では処理しません。効果を使うときは「処理おわり」を押すまでの間に、カードやゾーンを<b>右クリック</b>して手動で操作します（移動・ダウン・凍結・バニッシュ・パワー修正・ドロー・エナチャージなど）。<br>' +
+	'<b>手動</b> と表示されるカードの効果は自動では処理しません。効果を使うときは「処理おわり」を押すまでの間に、カードやゾーンを<b>右クリック</b>して手動で操作します（移動・ダウン・凍結・バニッシュ・パワー修正・ドロー・エナチャージなど）。<br>' +
 	'<b>Ctrl+Z</b> でひとつ前に戻せます。';
 
 /* ---------- PWA：手機開啟時提示安裝 ---------- */
@@ -1574,6 +1640,612 @@ setTimeout(showInstall, 1500);
 setLayout(false);
 (function(){
 	try { var s = sessionStorage.getItem("WXB_SCREEN"); if (s === "setup" || s === "rules") go(s); } catch(e) {}
+})();
+
+/* =====================================================================
+   EFFECT ENGINE（カード効果の自動処理）
+   - FX[カード名] にカードごとの効果を登録（battle_cards_*.js）
+   - 登録のないカードは従来どおり手動処理（右クリック）
+   - 効果は async 関数。プレイヤーの選択は ask()（オンライン時は選ぶ側の端末に送る）
+   ===================================================================== */
+var FX = {};       // name -> {enter, lb, use, acts, auto, cont, kw}
+var GAIN = {};     // 得た能力 key -> {ev, once, label, fn}
+var FXBUSY = false;
+
+function fxName(u){ return baseName(CR(u)); }
+function fxDef(u){ return FX[fxName(u)] || null; }
+function fxDefR(r){ return FX[baseName(r)] || null; }
+function hasFX(r){ return !!fxDefR(r); }
+function fieldTops(p){
+	var a = [], ps = p == null ? [0, 1] : [p];
+	ps.forEach(function(q){ var P = S.P[q]; P.signi.concat(P.lrig).forEach(function(st){ var t = topOf(st); if (t != null) a.push(t); }); });
+	return a;
+}
+function signiOf(p){ return S.P[p].signi.map(topOf).filter(function(u){ return u != null; }); }
+function onField(u){ var L = locate(u); return !!(L && (L.zone === "signi" || L.zone === "lrig") && L.top); }
+function isSigniU(u){ var L = locate(u); return !!(L && L.zone === "signi" && L.top); }
+function cname(u){ return CR(u)[NAME]; }
+function colorsU(u){ var cs = colorsOf(CR(u)); (S.mods || []).forEach(function(m){ if (m.uid === u && m.k === "color" && cs.indexOf(m.v) < 0) cs.push(m.v); }); return cs; }
+function hasColor(u, c){ return colorsU(u).indexOf(c) >= 0; }
+function classOf(u){ return String(CR(u)[CLASS] || ""); }
+function hasClass(u, c){ return classOf(u).indexOf(c) >= 0; }
+function recollect(p){ return S.P[p].ltrash.filter(function(u){ return isArtsR(CR(u)); }).length; }
+function tf(p){ if (!S.tf) S.tf = [{}, {}]; return S.tf[p]; }   // このターンの記録（ターン開始時にリセット）
+
+/* ---------- 期限つき修正（S.mods） ----------
+   {uid, k, v, exp}  k: pow / kw / noAtk / atkTax / lose / gain / base / color
+   exp：このターン番号の終了時に消える（Infinity＝永続）。場を離れると消える。 */
+function expFor(p, kind){
+	if (kind === "oppTurn") return S.tp === p ? S.turn + 1 : S.turn + 2;
+	if (kind === "perm") return Infinity;
+	return S.turn;
+}
+function addMod(u, m){ if (!S.mods) S.mods = []; m.uid = u; if (m.exp == null) m.exp = S.turn; S.mods.push(m); }
+function modsOf(u, k){ return (S.mods || []).filter(function(m){ return m.uid === u && (!k || m.k === k); }); }
+function clearModsOf(u){ if (S.mods) S.mods = S.mods.filter(function(m){ return m.uid !== u; }); }
+function expireMods(){ if (S.mods) S.mods = S.mods.filter(function(m){ return m.exp > S.turn; }); }
+function fxLost(u){ return modsOf(u, "lose").length > 0; }
+
+/* ---------- 常時能力 ---------- */
+function ctxFor(u){ var p = C(u).owner; return {self: u, p: p, o: opp(p)}; }
+function contList(){
+	var out = [];
+	fieldTops().forEach(function(u){
+		if (fxLost(u)) return;
+		var d = fxDef(u); if (!d || !d.cont) return;
+		var r = d.cont(ctxFor(u)) || [];
+		r.forEach(function(e){ e.src = u; out.push(e); });
+	});
+	return out;
+}
+function basePower(u){
+	var b = modsOf(u, "base").filter(function(m){ return m.pow != null; }).pop();
+	if (b) return b.pow;
+	var n = parseInt(CR(u)[POWER], 10); return isNaN(n) ? 0 : n;
+}
+function curLv(u){
+	var b = modsOf(u, "base").filter(function(m){ return m.lv != null; }).pop();
+	return b ? b.lv : lvOf(CR(u));
+}
+function power(u){
+	var c = C(u), v = basePower(u) + (c.pmod || 0) + (c.perm || 0);
+	modsOf(u, "pow").forEach(function(m){ v += m.v; });
+	if (isSigniU(u)) contList().forEach(function(e){ if (e.t === "pow" && e.who(u)) v += e.v; });
+	return v;
+}
+// キーワード能力：[{kw, arg}]
+function kwsOf(u){
+	var a = [];
+	if (!fxLost(u)) { var d = fxDef(u); if (d && d.kw) d.kw.forEach(function(k){ a.push(typeof k === "string" ? {kw: k} : k); }); }
+	modsOf(u, "kw").forEach(function(m){ a.push({kw: m.v, arg: m.arg}); });
+	contList().forEach(function(e){ if (e.t === "kw" && e.who(u)) a.push({kw: e.kw, arg: e.arg}); });
+	return a;
+}
+function hasKw(u, kw){ return kwsOf(u).some(function(k){ return k.kw === kw; }); }
+// 対象にできるか（【シャドウ】）：src＝効果の発生源カード（null はルール等）
+function canTarget(src, u){
+	if (src == null) return true;
+	if (C(src).owner === C(u).owner) return true;
+	var sr = CR(src);
+	return !kwsOf(u).some(function(k){
+		if (k.kw !== "シャドウ") return false;
+		var a = k.arg || "signi";
+		if (a === "signi") return isSigniR(sr);
+		if (a === "lv2signi") return isSigniR(sr) && lvOf(sr) <= 2;
+		if (a === "spell") return isSpellR(sr);
+		if (a === "lv1") return lvOf(sr) === 1;
+		if (a === "lv2") return lvOf(sr) === 2;
+		return false;
+	});
+}
+function guardTax(p){   // p が【ガード】するときの追加《無》
+	var n = (tf(p).guardTax || 0);
+	contList().forEach(function(e){ if (e.t === "guardTax" && e.p === p) n += e.v; });
+	return n;
+}
+function actTax(p){ var n = 0; contList().forEach(function(e){ if (e.t === "actTax" && e.p === p) n += e.v; }); return n; }
+function atkTaxOf(u){ var n = 0; modsOf(u, "atkTax").forEach(function(m){ n += m.v; }); return n; }
+function cantAttack(u){ return modsOf(u, "noAtk").length > 0; }
+function gainedOf(u){
+	var a = modsOf(u, "gain").map(function(m){ return m.v; });
+	contList().forEach(function(e){ if (e.t === "gain" && e.who(u)) a.push(e.key); });
+	return a;
+}
+
+/* ---------- 選択（ask） ---------- */
+function ask(p, spec){
+	return new Promise(function(res){
+		if (typeof netOn === "function" && netOn() && p !== NET.me) { netAskRemote(spec).then(res); return; }
+		localAsk(p, spec, res, false);
+	});
+}
+function localAsk(p, spec, res, remote){
+	if (typeof window.__autoAsk === "function") { var av = window.__autoAsk(p, spec); if (av !== undefined) { setTimeout(function(){ res(av); }, 0); return; } }
+	var keep = S.pending, done = false;
+	if (!remote && S.pending && S.pending.type === "fx") { S.pending = {type: "fx", p: p}; render(); }
+	var fin = function(v){ if (done) return; done = true; closeModal(); if (!remote && keep && S.pending && S.pending.type === "fx") S.pending = keep; if (!remote) render(); res(v); };
+	var title = PN[p] + "：" + (spec.title || "選択");
+	if (spec.k === "yn") {
+		showModal(title, '<div style="line-height:1.7">' + (spec.html || esc(spec.text || "")) + '</div>', [{label: spec.no || "いいえ", fn: function(){ fin(false); }}, {label: spec.yes || "はい", cls: "pri", fn: function(){ fin(true); }}]);
+		return;
+	}
+	if (spec.k === "opt") {
+		showModal(title, '<div style="line-height:1.7">' + esc(spec.text || "") + '</div>', spec.opts.map(function(o, i){ return {label: o, cls: i === 0 ? "pri" : "", fn: function(){ fin(i); }}; }));
+		return;
+	}
+	if (spec.k === "pick") {
+		var sel = [], min = spec.min || 0, max = spec.max == null ? 1 : spec.max;
+		var draw = function(){
+			var h = '<div style="margin-bottom:8px;line-height:1.6">' + esc(spec.text || "") + '<br><span style="color:#777;font-size:12px">' + (min === max ? max + " 枚えらぶ" : (min ? min + "〜" : "") + max + " 枚まで") + '（' + sel.length + '）</span></div><div class="pick">';
+			spec.uids.forEach(function(u){ var k = sel.indexOf(u), pc = pickCard(u, k >= 0); if (spec.order && k >= 0) pc = pc.replace("</div>", '<b style="position:absolute;margin:-100px 0 0 4px;background:#111;color:#fff;border-radius:10px;padding:0 7px">' + (k + 1) + '</b></div>'); h += pc; });
+			if (!spec.uids.length) h += '<div style="color:#999">（えらべるカードがありません）</div>';
+			var ok = sel.length >= Math.min(min, spec.uids.length) && sel.length <= max;
+			showModal(title, h + '</div>', [{label: sel.length ? "決定（" + sel.length + "）" : (min && spec.uids.length ? "えらんでください" : "えらばない"), cls: ok ? "pri" : "", fn: function(){ if (!ok) return toast((min) + " 枚えらんでください"); fin(sel.slice()); }}]);
+			bindPick(function(u){ var i = sel.indexOf(u); if (i >= 0) sel.splice(i, 1); else if (max === 1) sel = [u]; else if (sel.length < max) sel.push(u); draw(); });
+		};
+		draw(); return;
+	}
+	if (spec.k === "pay") { payPick(p, spec.cost, spec.title || "コストの支払い", true).then(fin); return; }
+	if (spec.k === "slot") {
+		showModal(title, '<div>' + esc(spec.text || "シグニゾーンをえらんでください") + '</div>', spec.slots.map(function(z){ return {label: ["左", "中央", "右"][z], cls: "pri", fn: function(){ fin(z); }}; }).concat(spec.can ? [{label: "出さない", fn: function(){ fin(-1); }}] : []));
+		return;
+	}
+	fin(null);
+}
+// エナの選択（支払いはしない）：選んだ uid 配列 / キャンセル時 null
+function payPick(p, cost, title, cancelable){
+	return new Promise(function(res){
+		var total = costTotal(cost);
+		if (total === 0) return res([]);
+		if (S.P[p].ener.length < total) { toast("エナが足りません（必要 " + total + "）"); return res(null); }
+		var sel = autoPick(p, cost);
+		var draw = function(){
+			var ok = canPay(sel.map(enerInfo), cost);
+			var h = '<div class="costline">コスト：' + costHtml(cost) + '　選択 ' + sel.length + ' / ' + total + '</div><div class="pick">';
+			S.P[p].ener.forEach(function(u){
+				var r = CR(u);
+				h += '<div class="pc' + (sel.indexOf(u) >= 0 ? " on" : "") + '" data-u="' + u + '">' + imgTag(r[ID], 96) + '<span class="cl">' + colorsU(u).map(function(c){ return '<span class="dot" style="background:' + COL_HEX[c] + '"></span>'; }).join("") + (isMulti(r) ? '<b style="font-size:10px;background:#fff;border-radius:4px;padding:0 3px">MULTI</b>' : '') + '</span>' + esc(r[NAME]) + '</div>';
+			});
+			showModal(PN[p] + "：" + title, h + '</div>', (cancelable !== false ? [{label: "支払わない", fn: function(){ closeModal(); res(null); }}] : []).concat([
+				{label: ok ? "支払う" : "支払えない組み合わせ", cls: ok ? "pri" : "", fn: function(){ if (!canPay(sel.map(enerInfo), cost)) return toast("この組み合わせでは支払えません"); closeModal(); res(sel.slice()); }}
+			]));
+			document.querySelectorAll("#mB .pc").forEach(function(el){ el.onclick = function(){ var u = +el.dataset.u, i = sel.indexOf(u); if (i >= 0) sel.splice(i, 1); else sel.push(u); draw(); }; });
+		};
+		draw();
+	});
+}
+function canAfford(p, cost){
+	var total = costTotal(cost); if (!total) return true;
+	if (S.P[p].ener.length < total) return false;
+	return canPay(autoPick(p, cost).map(enerInfo), cost);
+}
+
+/* ---------- 処理の実行 ---------- */
+// プレイヤーの行動（効果を含む）を実行：snap → fn → 誘発の解決 → ルール処理
+async function runAct(p, fn, noSnap){
+	if (FXBUSY) return toast("効果の処理中です");
+	FXBUSY = true;
+	if (!noSnap) snap();
+	S.pending = {type: "fx", p: p};
+	try { await fn(); await resolveTrig(); }
+	catch (e) { console.error(e); log("⚠ 効果処理エラー：" + (e && e.message), -1); }
+	if (S.pending && S.pending.type === "fx") S.pending = null;
+	FXBUSY = false;
+	ruleCheck();
+	render();
+	if (S.pending && S.pending.type !== "resolve" && S.pending.type !== "fx") openPendingModal();
+}
+// ルール処理：パワー0以下のシグニはバニッシュ、センターよりレベルの高いシグニはトラッシュ
+function ruleCheck(){
+	var again = true, guard = 0;
+	while (again && guard++ < 10) {
+		again = false;
+		[0, 1].forEach(function(p){
+			signiOf(p).forEach(function(u){
+				if (power(u) <= 0) { log("ルール処理：" + cname(u) + " のパワーが0以下", -1); banish(u); again = true; }
+				else if (curLv(u) > centerLv(p)) { log("ルール処理：" + cname(u) + " のレベルがセンタールリグより高い → トラッシュ", -1); trashStack(locate(u).arr); again = true; }
+			});
+		});
+	}
+}
+
+/* ---------- 誘発能力 ---------- */
+function fire(ev, data){
+	if (!S.trigQ) S.trigQ = [];
+	data = data || {};
+	fieldTops().forEach(function(u){
+		if (fxLost(u)) return;
+		var d = fxDef(u);
+		((d && d.auto) || []).forEach(function(a, i){ if (a.ev === ev && trigOK(u, a, data)) S.trigQ.push({uid: u, i: i, data: data}); });
+		gainedOf(u).forEach(function(key){ var g = gainDef(key); if (g && g.ev === ev && trigOK(u, g, data)) S.trigQ.push({uid: u, g: key, data: data}); });
+	});
+}
+function trigOK(u, a, data){
+	var c = ctxFor(u);
+	if (a.self && data.u !== u) return false;
+	if (a.turn === "own" && S.tp !== c.p) return false;
+	if (a.turn === "opp" && S.tp === c.p) return false;
+	if (a.once && S.once && S.once[onceKey(u, a)]) return false;
+	return !a.cond || a.cond(c, data);
+}
+// 得た能力：key は "名前#発生源" でもよい（同じ能力を複数得たとき別々に数える）
+function gainDef(key){ var g = GAIN[String(key).split("#")[0]]; return g ? Object.assign({}, g, {onceKey: key}) : null; }
+function onceKey(u, a){ return (a.onceKey || a.label || a.ev) + ":" + u + ":" + (a.once === "game" ? "G" : S.turn); }
+function markOnce(u, a){ if (!S.once) S.once = {}; S.once[onceKey(u, a)] = 1; }
+/* ---------- 効果の部品 ---------- */
+var FXL = {
+	draw: function(p, n){ var g = drawN(p, n); log(PN[p] + "：カードを " + g + " 枚引く", p); return g; },
+	ener: function(p, n){ for (var i = 0; i < n; i++) { if (!S.P[p].deck.length) checkRefresh(p); var u = topOf(S.P[p].deck); if (u == null) break; moveTo(u, {p: p, zone: "ener"}); tf(p).enerCharged = true; } log(PN[p] + "：【エナチャージ" + n + "】", p); },
+	banish: function(u, by){ if (!isSigniU(u)) return false; banish(u, by); return true; },
+	bounce: function(u){ if (!isSigniU(u)) return false; var o = C(u).owner, st = locate(u).arr.slice(); st.forEach(function(x){ if (x !== u) moveTo(x, {p: C(x).owner, zone: "trash"}); }); moveTo(u, {p: o, zone: "hand"}); log(PN[o] + "：" + cname(u) + " が手札に戻った", o); return true; },
+	trash: function(u){ var L = locate(u); if (!L) return false; if (L.zone === "signi") { trashStack(L.arr); } else moveTo(u, {p: C(u).owner, zone: "trash"}); log(PN[C(u).owner] + "：" + cname(u) + " をトラッシュへ", C(u).owner); return true; },
+	down: function(u){ if (!onField(u)) return; C(u).down = true; log(cname(u) + " をダウン", -1); },
+	freeze: function(u){ if (!onField(u)) return; C(u).frozen = true; log(cname(u) + " を凍結", -1); },
+	up: function(u){ if (!onField(u)) return; C(u).down = false; log(cname(u) + " をアップ", -1); },
+	pow: function(u, v, p, kind){ if (!onField(u)) return; addMod(u, {k: "pow", v: v, exp: expFor(p, kind || "turn")}); log(cname(u) + " のパワー" + (v > 0 ? "+" : "") + v + "（" + power(u) + "）", -1); },
+	giveKw: function(u, kw, arg, p, kind){ if (!onField(u)) return; addMod(u, {k: "kw", v: kw, arg: arg, exp: expFor(p, kind || "turn")}); log(cname(u) + " は【" + kw + "】を得る", -1); fire("gainKw", {u: u, kw: kw}); },
+	gain: function(u, key, p, kind){ if (!onField(u)) return; addMod(u, {k: "gain", v: key, exp: expFor(p, kind || "turn")}); log(cname(u) + " は能力を得る（" + ((gainDef(key) || {}).label || key) + "）", -1); },
+	noAtk: function(u, p, kind){ if (!onField(u)) return; addMod(u, {k: "noAtk", exp: expFor(p, kind || "turn")}); log(cname(u) + " はアタックできない", -1); },
+	atkTax: function(u, v, p, kind){ if (!onField(u)) return; addMod(u, {k: "atkTax", v: v, exp: expFor(p, kind || "turn")}); log(cname(u) + " は《無》×" + v + " を支払わないかぎりアタックできない", -1); },
+	lose: function(u, p, kind){ if (!onField(u)) return; S.mods = (S.mods || []).filter(function(m){ return !(m.uid === u && (m.k === "kw" || m.k === "gain")); }); addMod(u, {k: "lose", exp: expFor(p, kind || "turn")}); log(cname(u) + " は能力を失う", -1); },
+	look: function(p, n){ var d = S.P[p].deck; return d.slice(Math.max(0, d.length - n)).reverse(); },   // 上から順
+	toBottomOrdered: async function(p, list){
+		if (list.length > 1) {
+			var ord = await ask(p, {k: "pick", title: "デッキの一番下に置く順番", text: "好きな順番でデッキの一番下に置きます。先にえらんだカードほど下になります（えらばなかったカードはそのあと元の順で置く）。", uids: list, min: 0, max: list.length, order: true});
+			ord = ord || []; list = ord.concat(list.filter(function(u){ return ord.indexOf(u) < 0; }));
+		}
+		list.slice().reverse().forEach(function(u){ var d = S.P[p].deck, i = d.indexOf(u); if (i >= 0) { d.splice(i, 1); d.unshift(u); } });
+	},
+	toBottom: function(p, list){ list.forEach(function(u){ var d = S.P[p].deck, i = d.indexOf(u); if (i >= 0) { d.splice(i, 1); d.unshift(u); } }); },
+	toHand: function(u, reveal){ var p = C(u).owner; moveTo(u, {p: p, zone: "hand"}); log(PN[p] + "：" + (reveal === false ? "カード1枚" : cname(u)) + " を手札に加える", p); },
+	discardTo: function(u){ var p = C(u).owner; moveTo(u, {p: p, zone: "trash"}); tf(p).discards = (tf(p).discards || 0) + 1; log(PN[p] + "：手札から " + cname(u) + " を捨てる", p); }
+};
+// 効果で場に出す（空いているゾーン・レベル・リミットを確認）
+async function fxPutField(u, p, optional){
+	var r = CR(u);
+	if (!isSigniR(r)) return false;
+	if (lvOf(r) > centerLv(p)) { log(cname(u) + " はレベルが高いため場に出せない", p); return false; }
+	var slots = [0, 1, 2].filter(function(z){ return !S.P[p].signi[z].length && fieldLvSum(p, z) + lvOf(r) <= limitOf(p); });
+	if (!slots.length) { log(cname(u) + " を出せるシグニゾーンがない（空き・リミット）", p); return false; }
+	var z = slots.length === 1 && !optional ? slots[0] : await ask(p, {k: "slot", title: cname(u) + " を出すゾーン", slots: slots, can: !!optional});
+	if (z == null || z < 0) return false;
+	moveTo(u, {p: p, zone: "signi", slot: z});
+	log(PN[p] + "：" + cname(u) + " を場に出す", p);
+	onEnterField(u, p);
+	return true;
+}
+// 場に出たとき：【出】と「他のシグニが場に出たとき」
+function onEnterField(u, p){
+	if (!S.trigQ) S.trigQ = [];
+	var d = fxDef(u);
+	if (d && d.enter && !fxLost(u)) (Array.isArray(d.enter) ? d.enter : [d.enter]).forEach(function(e, i){ S.trigQ.push({uid: u, enter: i}); });
+	fire("enter", {u: u, p: p});
+}
+// 対象を選ぶ（シャドウ考慮、対象にされたときの誘発）
+async function fxTarget(src, chooser, cands, opts){
+	opts = opts || {};
+	var list = cands.filter(function(u){ return canTarget(src, u); });
+	var max = opts.max == null ? 1 : opts.max;
+	if (!list.length) { if (opts.quiet !== true) log("（対象にできるカードがない）", -1); return []; }
+	var got = await ask(chooser, {k: "pick", title: opts.title || "対象をえらぶ", text: opts.text || "", uids: list, min: opts.min == null ? Math.min(1, max) : opts.min, max: max});
+	(got || []).forEach(function(u){ if (C(u).owner !== chooser) fire("targeted", {u: u, by: chooser, src: src}); });
+	return got || [];
+}
+// 選んだカード1枚（なければ null）
+async function fxTarget1(src, chooser, cands, opts){ var a = await fxTarget(src, chooser, cands, opts); return a.length ? a[0] : null; }
+// コストを支払うか確認して支払う
+async function fxPay(p, cost, title){
+	if (!costTotal(cost)) return true;
+	if (!canAfford(p, cost)) { log(PN[p] + "：コストを支払えない", p); return false; }
+	var sel = await ask(p, {k: "pay", cost: cost, title: title || "コストを支払いますか？"});
+	if (!sel) return false;
+	sel.forEach(function(u){ moveTo(u, {p: p, zone: "trash"}); });
+	log(PN[p] + "：エナ " + sel.length + " 枚を支払う", p);
+	return true;
+}
+async function fxYN(p, text, title){ return await ask(p, {k: "yn", title: title || "確認", text: text}); }
+async function fxOpt(p, text, opts, title){ return await ask(p, {k: "opt", title: title || "どちらか1つを選ぶ", text: text, opts: opts}); }
+// 手札を n 枚捨てる（選ぶのは本人）
+async function fxDiscard(p, n, filter, title, optional){
+	var hand = S.P[p].hand.filter(function(u){ return !filter || filter(u); });
+	if (!hand.length) return [];
+	var got = await ask(p, {k: "pick", title: title || "手札を捨てる", text: "捨てるカードをえらんでください", uids: hand, min: optional ? 0 : Math.min(n, hand.length), max: n});
+	(got || []).forEach(FXL.discardTo);
+	return got || [];
+}
+// デッキの上から n 枚見て、条件に合うカードを max 枚まで手札に。残りはデッキの下へ
+async function fxLookAdd(p, n, filter, max, opts){
+	opts = opts || {};
+	var top = FXL.look(p, n);
+	if (!top.length) return [];
+	log(PN[p] + "：デッキの上から " + top.length + " 枚見る", p);
+	var cands = top.filter(function(u){ return !filter || filter(u); });
+	var got = await ask(p, {k: "pick", title: opts.title || "デッキの上から" + top.length + "枚", text: (opts.text || "手札に加えるカードをえらぶ") + "（見た " + top.length + " 枚：" + top.map(cname).join("、") + "）", uids: cands, min: 0, max: max});
+	got = got || [];
+	for (var i = 0; i < got.length; i++) {
+		if (opts.toField) {
+			var how = await fxOpt(p, cname(got[i]) + " をどうしますか？", ["手札に加える", "場に出す"], "手札に加えるか場に出す");
+			if (how === 1 && await fxPutField(got[i], p)) continue;
+		}
+		FXL.toHand(got[i], opts.reveal !== false);
+	}
+	var rest = top.filter(function(u){ return got.indexOf(u) < 0; });
+	if (opts.restTrash) rest.forEach(function(u){ moveTo(u, {p: p, zone: "trash"}); });
+	else await FXL.toBottomOrdered(p, rest);
+	if (!S.P[p].deck.length) checkRefresh(p);
+	return got;
+}
+// 起動能力のコスト：{e: エナコスト, down: true, discard: {n, filter}}
+function actUsable(u, a){
+	var c = ctxFor(u);
+	if (fxLost(u)) return false;
+	if (a.once && S.once && S.once[onceKey(u, a)]) return false;
+	if (a.down && C(u).down) return false;
+	var cost = actCost(u, a);
+	if (!canAfford(c.p, cost)) return false;
+	if (a.discard && S.P[c.p].hand.filter(function(x){ return !a.discard.filter || a.discard.filter(x); }).length < a.discard.n) return false;
+	if (a.cond && !a.cond(c)) return false;
+	return true;
+}
+// 起動能力の使用コスト（センタールリグとシグニは相手の【常】で《無》が増えることがある）
+function actCost(u, a){
+	var cost = Object.assign({}, a.e || {}), L = locate(u);
+	var tax = (L && (L.zone === "signi" || (L.zone === "lrig" && L.slot === 1))) ? actTax(C(u).owner) : 0;
+	if (tax) cost["無"] = (cost["無"] || 0) + tax;
+	return cost;
+}
+function actsOf(u){ var d = fxDef(u); return (d && d.acts) || []; }
+function usableActs(u){
+	var c = ctxFor(u);
+	if (S.winner != null || S.pending || S.phase !== "MAIN" || S.tp !== c.p) return [];
+	if (typeof netOn === "function" && netOn() && c.p !== NET.me) return [];
+	return actsOf(u).map(function(a, i){ return {a: a, i: i}; }).filter(function(x){ return actUsable(u, x.a); });
+}
+function openActs(u){
+	var list = usableActs(u); if (!list.length) return false;
+	var c = ctxFor(u);
+	showModal(PN[c.p] + "：" + cname(u) + " の【起】能力", '<div class="pick">' + list.map(function(x){ return '<div class="pc" data-u="' + x.i + '" style="width:auto;max-width:520px;text-align:left;padding:8px">' + esc(x.a.label) + '</div>'; }).join("") + '</div>', [{label: "とじる", fn: closeModal}]);
+	bindPick(function(i){ closeModal(); useAct(u, i); });
+	return true;
+}
+function useAct(u, i){
+	var a = actsOf(u)[i], c = ctxFor(u);
+	runAct(c.p, async function(){
+		var cost = actCost(u, a);
+		if (costTotal(cost)) { var sel = await ask(c.p, {k: "pay", cost: cost, title: cname(u) + "：" + a.label}); if (!sel) { log(PN[c.p] + "：起動能力を使用しなかった", c.p); return; } sel.forEach(function(x){ moveTo(x, {p: c.p, zone: "trash"}); }); }
+		if (a.discard) { var d = await fxDiscard(c.p, a.discard.n, a.discard.filter, "コスト：手札を捨てる"); if (d.length < a.discard.n) return; }
+		if (a.down) C(u).down = true;
+		if (a.once) markOnce(u, a);
+		log(PN[c.p] + "：" + cname(u) + " の【起】能力を使用", c.p);
+		await a.fn(c);
+	});
+}
+// 【出】能力の解決（コストあり＝任意）
+async function resolveEnter(u, i){
+	var d = fxDef(u); if (!d || !d.enter) return;
+	var e = (Array.isArray(d.enter) ? d.enter : [d.enter])[i], c = ctxFor(u);
+	if (typeof e === "function") e = {fn: e};
+	if (e.cond && !e.cond(c)) return;
+	if (e.e || e.discard) {
+		if (e.discard && S.P[c.p].hand.filter(function(x){ return !e.discard.filter || e.discard.filter(x); }).length < e.discard.n) { return; }
+		if (e.e && !canAfford(c.p, e.e)) return;
+		var label = cname(u) + " の【出】能力：" + (e.label || "");
+		if (e.e) { var sel = await ask(c.p, {k: "pay", cost: e.e, title: label}); if (!sel) { log(PN[c.p] + "：【出】能力を発動しない", c.p); return; } sel.forEach(function(x){ moveTo(x, {p: c.p, zone: "trash"}); }); }
+		else if (!await fxYN(c.p, label + "\nコスト：手札を" + e.discard.n + "枚捨てる", "【出】能力を発動しますか？")) return;
+		if (e.discard) { var dd = await fxDiscard(c.p, e.discard.n, e.discard.filter, "コスト：手札を捨てる"); if (dd.length < e.discard.n) return; }
+	}
+	log(PN[c.p] + "：" + cname(u) + " の【出】能力", c.p);
+	await e.fn(c);
+}
+function trigLabel(t){
+	var a = t.enter != null ? {label: "【出】"} : t.g ? gainDef(t.g) : ((fxDef(t.uid) || {}).auto || [])[t.i];
+	return cname(t.uid) + "：" + (t.enter != null ? "【出】能力" : "【自】" + ((a && a.label) || ""));
+}
+async function resolveTrig(){
+	var n = 0;
+	while (S.trigQ && S.trigQ.length && n++ < 60 && S.winner == null) {
+		var tp = S.tp, who = S.trigQ.some(function(t){ return C(t.uid).owner === tp; }) ? tp : C(S.trigQ[0].uid).owner;
+		var mine = S.trigQ.map(function(t, i){ return {t: t, i: i}; }).filter(function(x){ return C(x.t.uid).owner === who; });
+		var idx = mine[0].i;
+		var labels = mine.map(function(x){ return trigLabel(x.t); });
+		if (mine.length > 1 && labels.some(function(l){ return l !== labels[0]; })) {
+			var k = await ask(who, {k: "opt", title: "誘発した能力の解決順", text: "同時に誘発した能力があります。先に解決する能力をえらんでください。", opts: labels});
+			idx = (mine[typeof k === "number" ? k : 0] || mine[0]).i;
+		}
+		var t = S.trigQ.splice(idx, 1)[0];
+		if (t.enter != null) { await resolveEnter(t.uid, t.enter); ruleCheck(); continue; }
+		var a = t.g ? gainDef(t.g) : ((fxDef(t.uid) || {}).auto || [])[t.i];
+		if (!a) continue;
+		if (a.once) { if (S.once && S.once[onceKey(t.uid, a)]) continue; markOnce(t.uid, a); }
+		log(PN[C(t.uid).owner] + "：" + cname(t.uid) + " の【自】能力" + (a.label ? "（" + a.label + "）" : ""), C(t.uid).owner);
+		await a.fn(ctxFor(t.uid), t.data);
+		ruleCheck();
+	}
+}
+
+/* ---------- 共通の小さな効果（カード定義から使う） ---------- */
+var FXC = {
+	// 対戦相手のシグニ（条件）1体を対象とし、それに fn
+	oppSigni: async function(c, filter, fn, opts){
+		var u = await fxTarget1(c.self, c.p, signiOf(c.o).filter(function(x){ return !filter || filter(x); }), opts);
+		if (u != null && onField(u)) await fn(u);
+		return u;
+	},
+	banishPow: function(c, max, opts){ return FXC.oppSigni(c, function(u){ return max == null || power(u) <= max; }, function(u){ FXL.banish(u, c.self); }, Object.assign({title: "バニッシュする対象" + (max != null ? "（パワー" + max + "以下）" : "")}, opts || {})); },
+	bouncePow: function(c, max, opts){ return FXC.oppSigni(c, function(u){ return max == null || power(u) <= max; }, function(u){ FXL.bounce(u); }, Object.assign({title: "手札に戻す対象" + (max != null ? "（パワー" + max + "以下）" : "")}, opts || {})); },
+	banishUp: function(c){ return FXC.oppSigni(c, function(u){ return !C(u).down; }, function(u){ FXL.banish(u, c.self); }, {title: "バニッシュする対象（アップ状態）"}); },
+	bounceUp: function(c){ return FXC.oppSigni(c, function(u){ return !C(u).down; }, function(u){ FXL.bounce(u); }, {title: "手札に戻す対象（アップ状態）"}); },
+	// 【ライフバースト】：どちらか1つ ①… ②カードを1枚引く
+	lbOrDraw: function(first, label){ return async function(c){ var i = await fxOpt(c.p, "", [label, "カードを1枚引く"]); if (i === 0) await first(c); else FXL.draw(c.p, 1); }; },
+	// 対戦相手は自分のエナゾーンからカード1枚を選びトラッシュに置く
+	oppEnerTrash: async function(c){ var o = c.o; if (!S.P[o].ener.length) return; var g = await ask(o, {k: "pick", title: "エナゾーンから1枚トラッシュへ", text: "トラッシュに置くカードをえらんでください", uids: S.P[o].ener.slice(), min: 1, max: 1}); (g || []).forEach(function(u){ moveTo(u, {p: o, zone: "trash"}); log(PN[o] + "：エナゾーンの " + cname(u) + " をトラッシュへ", o); }); }
+};
+
+/* =====================================================================
+   カード効果：第一彈（構築済みデッキ）
+   1a：WX24-D1 WHITE ALT HOPE / WX24-D2 RED ALT AMBITION（＋共通カード）
+   判例：js/qa_batch1.json（官網 Q&A）
+   ===================================================================== */
+(function(){
+var own = function(c){ return signiOf(c.p); }, oppS = function(c){ return signiOf(c.o); };
+var isW = function(u){ return hasColor(u, "白"); }, isR = function(u){ return hasColor(u, "赤"); };
+var oppTurn = function(c){ return S.tp === c.o; };
+var atkStartMine = function(c, d){ return d.p === c.p; }, atkStartOpp = function(c, d){ return d.p === c.o; };
+
+/* ---------------- 共通 ---------------- */
+// ドロー・エンハンス：カードを2枚引く。ルリグゾーンに【リミットアッパー】（Q&A：1つまで、2回目は何も起こらない）
+FX["ドロー・エンハンス"] = {use: async function(c){ FXL.draw(c.p, 2); if (!S.P[c.p].limitUpper) { S.P[c.p].limitUpper = true; log(PN[c.p] + "：ルリグゾーンに【リミットアッパー】を置く", c.p); } }};
+FX["ミラクル・チャージング"] = {use: async function(c){ var i = await fxOpt(c.p, "", ["カードを3枚引く", "【エナチャージ3】"], "どちらかを選ぶ"); if (i === 0) FXL.draw(c.p, 3); else FXL.ener(c.p, 3); }};
+// サーバント #：【ガード】【マルチエナ】はルールで処理。LB：トラッシュからシグニ1枚を手札に
+FX["サーバント #"] = {lb: async function(c){ var t = await fxTarget(c.self, c.p, S.P[c.p].trash.filter(function(u){ return isSigniR(CR(u)); }), {title: "トラッシュから手札に加えるシグニ"}); t.forEach(function(u){ FXL.toHand(u); }); }};
+
+/* ---------------- WX24-D1 WHITE ALT HOPE ---------------- */
+FX["真太陽の巫女 タマヨリヒメ"] = {acts: [
+	{label: "《ターン1回》《白》手札から白のシグニを1枚捨てる：対戦相手のシグニ1体を手札に戻す", once: "turn", e: {"白": 1}, discard: {n: 1, filter: function(u){ return isSigniR(CR(u)) && isW(u); }},
+		fn: async function(c){ await FXC.bouncePow(c, null); }},
+	{label: "《ゲーム1回》：デッキの上から5枚見て2枚まで手札に加える", once: "game",
+		fn: async function(c){ await fxLookAdd(c.p, 5, null, 2, {reveal: false}); }}
+]};
+GAIN.arcAura = {ev: "attack", self: true, label: "アタックしたときアップし能力を失う", fn: async function(c){ FXL.up(c.self); FXL.lose(c.self, c.p, "turn"); }};
+FX["アーク・ライト・オーラ"] = {use: async function(c){
+	var l = await fxTarget1(c.self, c.p, S.P[c.p].lrig.map(topOf).filter(function(u){ return u != null; }), {title: "能力を得るルリグ"});
+	if (l != null) FXL.gain(l, "arcAura", c.p, "turn");
+	tf(c.o).guardTax = (tf(c.o).guardTax || 0) + 1;   // Q&A：アタックごとに《無》が必要。ルリグが能力を失ってもなくならない
+	log("このターン、" + PN[c.o] + " は追加で《無》を支払わないかぎり【ガード】できない", -1);
+}};
+FX["ロココアド・バウンダリー"] = {use: async function(c){ await FXC.bouncePow(c, 8000); await fxLookAdd(c.p, 4, isW, 2, {text: "白のカードを2枚まで公開し手札に加える"}); }};
+FX["ゴシックリヴ・バウンダリー"] = {use: async function(c){ await FXC.bouncePow(c, recollect(c.p) >= 4 ? null : 8000); }};   // Q&A：使用中のこのアーツはルリグトラッシュに数えない
+FX["ネオバロック・ディフェンス"] = {use: async function(c){
+	var cands = oppS(c).concat(S.P[c.o].lrig.map(topOf).filter(function(u){ return u != null; }));
+	var t = await fxTarget(c.self, c.p, cands, {max: 2, min: 0, title: "アタックできなくする対象（合計2体まで）"});
+	t.forEach(function(u){ FXL.noAtk(u, c.p, "turn"); });
+}};
+FX["小闘装 ククリ"] = {auto: [{ev: "turnEnd", label: "ターン終了時", cond: function(c, d){ return d.p === c.p && (tf(c.p).arts || []).indexOf("白") >= 0; },
+	fn: async function(c){ var u = await fxTarget1(c.self, c.p, own(c).filter(isW), {title: "パワー+4000する白のシグニ"}); if (u != null) FXL.pow(u, 4000, c.p, "oppTurn"); }}]};
+FX["聖天 ハニエル"] = {
+	enter: {e: {"無": 1}, label: "デッキの上から3枚見てレベル2以下のシグニ1枚を手札に", fn: async function(c){ await fxLookAdd(c.p, 3, function(u){ return isSigniR(CR(u)) && lvOf(CR(u)) <= 2; }, 1); }},
+	lb: async function(c){ await fxLookAdd(c.p, 3, function(u){ return isSigniR(CR(u)); }, 1, {toField: true, text: "シグニ1枚を手札に加えるか場に出す"}); }
+};
+FX["聖将 チョウウン"] = {cont: function(c){ return oppTurn(c) ? [{t: "kw", kw: "シャドウ", arg: "lv2signi", who: function(u){ return u === c.self; }}] : []; }};
+FX["聖将 トキユキ"] = {cont: function(c){ var ce = center(c.p); return oppTurn(c) && ce != null && hasColor(ce, "白") ? [{t: "pow", v: 5000, who: function(u){ return u === c.self; }}] : []; }};
+FX["中装 フランベル"] = {cont: function(c){ return [{t: "pow", v: 2000, who: function(u){ return C(u).owner === c.p && isW(u); }}]; }};
+FX["中装 イシキリマル"] = {
+	cont: function(c){ return oppTurn(c) ? [{t: "pow", v: 4000, who: function(u){ return u === c.self; }}] : []; },
+	auto: [{ev: "enter", once: "turn", label: "他のシグニが場に出たとき", cond: function(c, d){ return d.p === c.p && d.u !== c.self && isSigniR(CR(d.u)); },
+		fn: async function(c){ var t = FXL.look(c.p, 1)[0]; if (t == null) return; if (await ask(c.p, {k: "yn", title: "デッキの一番上", html: imgTag(CR(t)[ID], 120) + '<div>' + esc(cname(t)) + ' をデッキの一番下に置きますか？</div>', yes: "下に置く", no: "そのまま"})) { FXL.toBottom(c.p, [t]); log(PN[c.p] + "：デッキの一番上を一番下へ", c.p); } }}],
+	lb: async function(c){ await fxLookAdd(c.p, 3, function(u){ return isSigniR(CR(u)); }, 1, {toField: true, text: "シグニ1枚を手札に加えるか場に出す"}); }
+};
+FX["羅星 リンクス"] = {lb: async function(c){ var u = await fxTarget1(c.self, c.p, oppS(c), {title: "手札に戻す対象"}); if (u != null && await fxPay(c.p, {"無": 1}, "《無》を支払って手札に戻す")) FXL.bounce(u); }};
+FX["聖英 タンゴカード"] = {auto: [{ev: "atkStart", label: "アタックフェイズ開始時", cond: function(c, d){ return d.p === c.p && own(c).filter(isW).length >= 3; },
+	fn: async function(c){ var u = await fxTarget1(c.self, c.p, oppS(c).filter(function(x){ return power(x) <= 3000; }), {title: "手札に戻す対象（パワー3000以下）"}); if (u != null && await fxPay(c.p, {"白": 1}, "《白》を支払って手札に戻す")) FXL.bounce(u); }}]};
+FX["大装 カリバン"] = {acts: [{label: "《白》《ダウン》：対戦相手のパワー8000以下（ライフ2枚以下なら10000以下）のシグニを手札に戻す", e: {"白": 1}, down: true,
+	fn: async function(c){ await FXC.bouncePow(c, S.P[c.p].life.length <= 2 ? 10000 : 8000); }}]};
+FX["大装 ローメイル"] = {
+	cont: function(c){ return oppTurn(c) ? [{t: "pow", v: recollect(c.p) >= 5 ? 5000 : 3000, who: function(u){ return C(u).owner === c.p; }}] : []; },
+	lb: FXC.lbOrDraw(function(c){ return FXC.bounceUp(c); }, "対戦相手のアップ状態のシグニ1体を手札に戻す")
+};
+FX["コードハート Pンライト"] = {
+	auto: [
+		{ev: "atkStart", label: "対戦相手のアタックフェイズ開始時", cond: atkStartOpp, fn: async function(c){ var l = await fxTarget1(c.self, c.p, S.P[c.o].lrig.map(topOf).filter(function(u){ return u != null; }), {title: "対象のルリグ"}); if (l != null) FXL.atkTax(l, 2, c.p, "turn"); }},
+		{ev: "turnEnd", label: "ターン終了時", cond: function(c, d){ return d.p === c.p && tf(c.p).spell; }, fn: async function(c){ addMod(c.self, {k: "kw", v: "シャドウ", arg: "signi", exp: expFor(c.p, "oppTurn")}); log(cname(c.self) + " は【シャドウ(シグニ)】を得る", -1); }}
+	],
+	lb: async function(c){ var i = await fxOpt(c.p, "", ["カードを1枚引く", "対戦相手のアップ状態のシグニ1体を手札に戻す"]); if (i === 0) FXL.draw(c.p, 1); else await FXC.bounceUp(c); }
+};
+GAIN.gaeBolg = {ev: "attack", self: true, once: "turn", label: "アタックしたとき対戦相手のシグニ1体をトラッシュ", fn: async function(c){ await FXC.oppSigni(c, null, function(u){ FXL.trash(u); }, {title: "トラッシュに置く対象"}); }};
+FX["大装 ゲイヴォルグ"] = {
+	cont: function(c){ var ce = center(c.p); return ce == null ? [] : [{t: "gain", key: "gaeBolg#" + c.self, who: function(u){ return u === ce; }}]; },   // Q&A：2体なら2つ得る
+	auto: [{ev: "atkStart", label: "アタックフェイズ開始時", cond: function(c, d){ return d.p === c.p && own(c).some(function(u){ return isW(u) && !C(u).down; }); },
+		fn: async function(c){ var t = await ask(c.p, {k: "pick", title: "ダウンしてカードを1枚引く（任意）", text: "アップ状態の白のシグニ1体をダウンしてもよい", uids: own(c).filter(function(u){ return isW(u) && !C(u).down; }), min: 0, max: 1}); if (t && t.length) { FXL.down(t[0]); FXL.draw(c.p, 1); } }}]
+};
+FX["コードハート リメンバ//メモリア"] = {
+	cont: function(c){
+		var r = [];
+		if (oppTurn(c)) r.push({t: "actTax", p: c.o, v: 1});
+		if (C(c.self).down) { r.push({t: "pow", v: 3000, who: function(u){ return u === c.self; }}); r.push({t: "guardTax", p: c.o, v: 1}); }   // Q&A：2体なら重複
+		return r;
+	},
+	acts: [{label: "《ダウン》：ライフクロスの一番上を見る", down: true, fn: async function(c){ var t = topOf(S.P[c.p].life); if (t != null) await ask(c.p, {k: "yn", title: "ライフクロスの一番上", html: imgTag(CR(t)[ID], 140) + '<div>' + esc(cname(t)) + '</div>', yes: "OK", no: "とじる"}); }}],
+	lb: FXC.lbOrDraw(function(c){ return FXC.bounceUp(c); }, "対戦相手のアップ状態のシグニ1体を手札に戻す")
+};
+FX["幻水姫 シィラ"] = {
+	auto: [
+		{ev: "atkStart", label: "アタックフェイズ開始時", cond: function(c, d){ return d.p === c.p && S.P[c.p].life.length === S.P[c.o].life.length; }, fn: async function(c){ FXL.draw(c.p, 1); }},   // Q&A：0枚同士でも引ける
+		{ev: "attack", turn: "opp", once: "turn", label: "シグニがアタックしたとき", cond: function(c, d){ return !d.lrig; }, fn: async function(c){ var u = await fxTarget1(c.self, c.p, oppS(c), {title: "能力を失わせる対象"}); if (u != null) FXL.lose(u, c.p, "turn"); }}
+	],
+	enter: {e: {"白": 1}, label: "デッキの上から3枚見て1枚まで手札に", fn: async function(c){ await fxLookAdd(c.p, 3, null, 1, {reveal: false}); }},
+	lb: async function(c){ await FXC.oppSigni(c, function(u){ return !C(u).down; }, function(u){ FXL.trash(u); }, {title: "トラッシュに置く対象（アップ状態）"}); }
+};
+FX["リゲット・バイブル"] = {
+	use: async function(c){ var any = recollect(c.p) >= 5; await fxLookAdd(c.p, 5, function(u){ var r = CR(u); return isSigniR(r) && (any || lvOf(r) <= 2); }, 2, {text: any ? "シグニを2枚まで公開し手札に加える" : "レベル2以下のシグニを2枚まで公開し手札に加える"}); },
+	lb: function(c){ return FXC.bounceUp(c); }
+};
+
+/* ---------------- WX24-D2 RED ALT AMBITION ---------------- */
+FX["百火繚乱 花代・参"] = {acts: [
+	{label: "《ターン1回》《赤》：対戦相手のパワー10000以下のシグニ1体をバニッシュ", once: "turn", e: {"赤": 1}, fn: async function(c){ await FXC.banishPow(c, 10000); }},
+	{label: "《ゲーム1回》：あなたのシグニ1体はターン終了時まで【アサシン】を得る", once: "game", fn: async function(c){ var u = await fxTarget1(c.self, c.p, own(c), {title: "【アサシン】を得るシグニ"}); if (u != null) FXL.giveKw(u, "アサシン", null, c.p, "turn"); }}
+]};
+FX["断炎轢断"] = {use: async function(c){ await crashA(c.o, 1); }};
+FX["焼石火炎"] = {use: async function(c){ await FXC.banishPow(c, 8000); await fxLookAdd(c.p, 4, isR, 2, {text: "赤のカードを2枚まで公開し手札に加える"}); }};
+FX["烈覇二絡"] = {use: async function(c){ await FXC.banishPow(c, recollect(c.p) >= 4 ? null : 8000); }};
+FX["炎盾両面"] = {use: async function(c){ var t = await fxTarget(c.self, c.p, oppS(c).filter(function(u){ return power(u) <= 20000; }), {max: 2, min: 0, title: "アタックできなくする対象（2体まで）"}); t.forEach(function(u){ FXL.noAtk(u, c.p, "turn"); }); }};
+FX["羅闘石 アイロン"] = {auto: [{ev: "attack", self: true, label: "アタックしたとき", cond: function(c){ return (tf(c.p).arts || []).indexOf("赤") >= 0; }, fn: async function(c){ await FXC.banishPow(c, 2000); }}]};
+FX["羅寂石 ルリル"] = {
+	enter: function(c){ var other = own(c).some(function(u){ return u !== c.self && hasClass(u, "宝石"); }); if (!other) return fxDiscard(c.p, 1, null, "手札を1枚捨てる"); },   // Q&A：手札0枚なら何も起こらない
+	lb: function(c){ return FXC.banishPow(c, 8000); }
+};
+FX["羅石 ヘソナイト"] = {auto: [{ev: "targeted", turn: "opp", once: "turn", label: "対象になったとき", cond: function(c, d){ return d.u === c.self && d.by === c.o; }, fn: FXC.oppEnerTrash}]};
+FX["コードアート ララ・ルー//フェゾーネ"] = {auto: [{ev: "atkStart", label: "アタックフェイズ開始時", cond: function(c, d){ return d.p === c.p && own(c).every(isR); },   // Q&A：このシグニ1体だけでも可
+	fn: async function(c){ var u = await fxTarget1(c.self, c.p, oppS(c).filter(function(x){ return power(x) <= 5000; }), {title: "バニッシュする対象（パワー5000以下）"}); if (u == null) return; var d = await fxDiscard(c.p, 1, isR, "赤のカードを1枚捨ててバニッシュ（任意）", true); if (d.length) FXL.banish(u, c.self); }}]};
+FX["羅闘石 ブロンダ"] = {auto: [{ev: "crash", once: "turn", label: "クラッシュしたとき", cond: function(c, d){ return d.u === c.self; }, fn: async function(c){ FXL.ener(c.p, 1); }}]};
+FX["紅魔 デカラビア"] = {lb: async function(c){ var u = await fxTarget1(c.self, c.p, oppS(c), {title: "バニッシュする対象"}); if (u != null && await fxPay(c.p, {"無": 1}, "《無》を支払ってバニッシュ")) FXL.banish(u, c.self); }};
+GAIN.bardiche = {ev: "attack", self: true, label: "アタックしたときパワー12000以下をバニッシュ", fn: async function(c){ await FXC.banishPow(c, 12000); }};
+FX["中装 バルディッシュ"] = {auto: [{ev: "atkStart", label: "アタックフェイズ開始時", cond: function(c, d){ return d.p === c.p && own(c).filter(function(u){ return curLv(u) === 3; }).length >= 2; },
+	fn: async function(c){ if (await fxPay(c.p, {"赤": 2}, "《赤》《赤》を支払って能力を得る")) FXL.gain(c.self, "bardiche", c.p, "turn"); }}]};   // Q&A：条件は発動時のみ確認
+FX["羅踊石 ガーネット"] = {
+	cont: function(c){ return C(c.self).down ? [{t: "pow", v: 4000, who: function(u){ return u === c.self; }}] : []; },
+	acts: [{label: "《ダウン》：対戦相手のエナゾーンからカード1枚をトラッシュ", down: true, fn: async function(c){
+		var t = await fxTarget1(c.self, c.p, S.P[c.o].ener.slice(), {title: "トラッシュに置くエナ"});
+		if (t != null) { moveTo(t, {p: c.o, zone: "trash"}); log(PN[c.o] + "：エナゾーンの " + cname(t) + " をトラッシュへ", c.o); if (await fxYN(c.o, "【エナチャージ1】をしますか？", "任意")) FXL.ener(c.o, 1); }
+	}}],
+	lb: async function(c){ var u = await fxTarget1(c.self, c.p, oppS(c).filter(function(x){ return power(x) <= 12000; }), {title: "バニッシュする対象（パワー12000以下）"}); if (u == null) return; var d = await fxDiscard(c.p, 1, null, "手札を1枚捨ててバニッシュ（任意）", true); if (d.length) FXL.banish(u, c.self); }
+};
+FX["羅闘石 シルバン"] = {auto: [{ev: "banished", once: "turn", label: "対戦相手のシグニがバニッシュされたとき", cond: function(c, d){ return d.p === c.o; }, fn: async function(c){ FXL.ener(c.p, 1); }}]};
+FX["羅輝石 ヴォルカノ"] = {
+	enter: {e: {"赤": 2}, label: "対戦相手のパワー12000以下のシグニ1体をバニッシュ", fn: async function(c){ await FXC.banishPow(c, recollect(c.p) >= 5 ? null : 12000); }},
+	lb: FXC.lbOrDraw(function(c){ return FXC.banishUp(c); }, "対戦相手のアップ状態のシグニ1体をバニッシュ")
+};
+FX["羅輝石 花代//メモリア"] = {auto: [
+	{ev: "atkStart", label: "エナが無いときレベル3／パワー12000", cond: function(c, d){ return d.p === c.p && !S.P[c.p].ener.length; }, fn: async function(c){ addMod(c.self, {k: "base", lv: 3, pow: 12000, exp: expFor(c.p, "oppTurn")}); log(cname(c.self) + " の基本レベルは3、基本パワーは12000になる", -1); }},   // Q&A：センターがLv2ならルール処理でトラッシュ
+	{ev: "atkStart", label: "手札2枚を捨ててバニッシュ", cond: atkStartMine, fn: async function(c){
+		var u = await fxTarget1(c.self, c.p, oppS(c).filter(function(x){ return curLv(x) <= curLv(c.self); }), {title: "バニッシュする対象（このシグニのレベル以下）"});
+		if (u == null) return;
+		var f = function(x){ return isR(x) || (isSigniR(CR(x)) && hasClass(x, "宝石")); };
+		if (S.P[c.p].hand.filter(f).length < 2) return;
+		var d = await ask(c.p, {k: "pick", title: "手札を2枚捨ててバニッシュ（任意）", text: "赤のカードか＜宝石＞のシグニを合計2枚", uids: S.P[c.p].hand.filter(f), min: 0, max: 2});
+		if (d && d.length === 2) { d.forEach(FXL.discardTo); FXL.banish(u, c.self); }
+	}}
+]};
+FX["羅輝石 アレキサンドライト"] = {
+	auto: [{ev: "gainKw", label: "他のシグニが能力を得たとき", cond: function(c, d){ return d.u !== c.self && C(d.u).owner === c.p && isSigniU(d.u) && ["アサシン", "ランサー", "ダブルクラッシュ"].indexOf(d.kw) >= 0; },
+		fn: async function(c, d){ if (await fxPay(c.p, {"赤": 1, "無": 1}, "《赤》《無》を支払って【" + d.kw + "】を得る")) { addMod(c.self, {k: "kw", v: d.kw, exp: S.turn}); log(cname(c.self) + " は【" + d.kw + "】を得る", -1); } }}],   // Q&A：能力ごとに誘発
+	lb: FXC.lbOrDraw(function(c){ return FXC.banishUp(c); }, "対戦相手のアップ状態のシグニ1体をバニッシュ")
+};
+FX["羅婚石 ダイヤブライド"] = {
+	auto: [{ev: "targeted", once: "turn", label: "赤のシグニが対象になったとき", cond: function(c, d){ return d.by === c.o && C(d.u).owner === c.p && isSigniU(d.u) && isR(d.u); }, fn: FXC.oppEnerTrash}],   // Q&A：自身が対象でも発動
+	enter: {discard: {n: 1}, label: "デッキの上から2枚見て1枚を手札、残りをトラッシュ", fn: async function(c){
+		var top = FXL.look(c.p, 2); if (!top.length) return;
+		var g = await ask(c.p, {k: "pick", title: "手札に加えるカード", text: "1枚を手札に加え、残りはトラッシュ", uids: top, min: 1, max: 1});
+		top.forEach(function(u){ if (g && g.indexOf(u) >= 0) FXL.toHand(u, false); else moveTo(u, {p: c.p, zone: "trash"}); });
+		if (!S.P[c.p].deck.length) checkRefresh(c.p);
+	}},
+	lb: FXC.lbOrDraw(function(c){ return FXC.banishUp(c); }, "対戦相手のアップ状態のシグニ1体をバニッシュ")
+};
+FX["幻竜歌姫 オロチ"] = {auto: [
+	{ev: "atkStart", label: "アタックフェイズ開始時", cond: function(c, d){ return d.p === c.p && S.P[c.o].ener.length >= 4; }, fn: async function(c){ if (S.P[c.o].ener.length >= 4) await FXC.oppEnerTrash(c); }},   // Q&A：2体目は解決時に再確認
+	{ev: "attack", self: true, label: "アタックしたとき", cond: function(c){ return S.P[c.o].ener.length >= 2; }, fn: async function(c){ if (S.P[c.o].ener.length >= 2) await FXC.oppEnerTrash(c); }}
+]};
+FX["轟音の炎柱"] = {use: function(c){ return FXC.banishPow(c, recollect(c.p) >= 5 ? 10000 : 8000); }, lb: function(c){ return FXC.banishUp(c); }};
 })();
 
 /* =====================================================================
@@ -1777,6 +2449,7 @@ function onNetData(m){
 			if (NET.isHost) break;
 			NET.inGame = false; closeModal(); go("online"); netStat("ホストが次の対戦を準備しています…"); break;
 		case "state":
+			if (FXBUSY && !NET.allowIn && !m.reset) { console.warn("state ignored while resolving"); break; }
 			if (m.reset) { UNDO = []; NET.snapFlag = false; NET.inGame = true; NET.pendKey = null; }
 			else if (netOn()) {
 				if (NET.snapFlag) { UNDO.pop(); NET.snapFlag = false; }
@@ -1790,9 +2463,28 @@ function onNetData(m){
 		}); break;
 		case "undoOk":
 			if (UNDO.length) UNDO.pop(); NET.snapFlag = false; closeModal(); applyRemote(m.s); toast("もどしました"); break;
+		case "ask":
+			localAsk(NET.me, m.spec, function(v){ netSend({t: "ans", id: m.id, v: v}); }, true); break;
+		case "ans":
+			var w = NET.waits && NET.waits[m.id]; if (w) { delete NET.waits[m.id]; w(m.v); } break;
+		case "resDone":
+			NET.allowIn = false; var mw = MANUAL_WAIT; MANUAL_WAIT = null; if (mw) mw(); break;
 		case "undoNo": toast(m.none ? "もどせる操作がありません" : "相手が「もどす」をことわりました"); break;
 	}
 }
+// 効果処理中、相手側の選択を相手の端末で行う
+function netAskRemote(spec){
+	return new Promise(function(res){
+		if (!netOpen()) { toast("相手と接続されていません（自動で選択します）"); var d = spec.k === "yn" ? false : spec.k === "opt" ? 0 : spec.k === "pick" ? spec.uids.slice(0, spec.min || 0) : spec.k === "slot" ? spec.slots[0] : null; return res(d); }
+		NET.seq = (NET.seq || 0) + 1; if (!NET.waits) NET.waits = {};
+		NET.waits[NET.seq] = res;
+		netAfterRender();
+		netSend({t: "ask", id: NET.seq, spec: spec});
+	});
+}
+// 手動処理（相手側のライフバースト等）を待つあいだは相手の盤面更新を受け入れる
+function netManualWait(p){ if (netOn() && p !== NET.me) NET.allowIn = true; }
+function netResDone(pd){ if (netOn() && !FXBUSY) { netAfterRender(); netSend({t: "resDone"}); } }
 function netUndoReq(){
 	if (!netOpen()) return toast("相手と接続されていません");
 	if (!UNDO.length) return toast("もどせる操作がありません");
