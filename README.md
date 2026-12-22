@@ -2,6 +2,15 @@
    
 Author: ZZZ  
   
+20261222 v2.24  
+1.新增search_allstar/(WIXOSS ALLSTAR カード検索)：無印・キー・DIVA全部卡片的搜尋頁，可另外安裝成手機APP  
+  卡片資料與index_allstar.html相同(card_info_allstar.js＋card_info.js)，排序、SP/PR重複卡刪除規則相同(search_allstar/allstar_data.js)  
+  篩選新增「世代」(無印／キー／DIVA)、「繭の部屋」(使用禁止／同時使用制限／制限なし)；カード種類新增キー、レベル新增5  
+  タイプ列出精(無印／キー)＋奏(DIVA)；商品依發售順序(無印→キー→DIVA)，SP每世代合成一項  
+  卡片詳細顯示限定條件、繭の部屋使用禁止／同時使用制限、ALLSTAR專用圖示；不顯示卡價  
+  ストーリー篩選顯示為「非ディソナ／ディソナ」(避免和世代的無印混淆)  
+2.search/app.js與search_allstar共用(DIVA版行為不變)  
+  
 20261222 v2.23  
 1.search/卡片搜尋頁：最上方新增「返回 Card Search」連結(連到deckeditor_portal的search_index.html)  
 2.search/卡片搜尋頁：「安裝 App」按鈕固定在右上角；瀏覽器支援時直接跳出安裝視窗，不支援時(如iPhone Safari)顯示手動安裝步驟(iPhone／Android／電腦)；以APP開啟時自動隱藏  

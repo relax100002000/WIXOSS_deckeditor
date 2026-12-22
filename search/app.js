@@ -2,6 +2,9 @@
 'use strict';
 (function(){
 var META = {"sets": [["WX26-P2", "CONFLICT SELECTOR"], ["WX26-P1", "Lostorage SELECTOR"], ["WX26-CP1", "プリンセッション・オーケストラ SELECTOR"], ["WX25-P3", "LUMINOUS SELECTOR"], ["WX25-P2", "RESONANCE SELECTOR"], ["WX25-P1", "PRIMAL SELECTOR"], ["WX25-CP1", "ブルーアーカイブ SELECTOR"], ["WX25-CD1", "構築済みデッキ ブルーアーカイブ"], ["WX24-P4", "FORTH SELECTOR"], ["WX24-P3", "REVERSAL SELECTOR"], ["WX24-P2", "loth SELECTOR"], ["WX24-P1", "RECOLLECT SELECTOR"], ["WX24-D5", "BLACK ALT DESIRE"], ["WX24-D4", "GREEN ALT WANNA"], ["WX24-D3", "BLUE ALT APPLI"], ["WX24-D2", "RED ALT AMBITION"], ["WX24-D1", "WHITE ALT HOPE"], ["WXDi-P16", "LEGENDARY DIVA"], ["WXDi-P15", "DIVISIONS DIVA"], ["WXDi-CP02", "ブルーアーカイブ DIVA"], ["WXDi-P14", "フェゾーネ DIVA with 電音部"], ["WXDi-P13", "CONCORD DIVA"], ["WXDi-P12", "DISSONANCE DIVA"], ["WXDi-CP01", "にじさんじ DIVA"], ["WXDi-D09", "SUPER DIVA DECK DOUBLE HEROINES -ピルルク＆ヒラナ-"], ["WXDi-P11", "REUNION DIVA"], ["WXDi-P10", "PRISMATIC DIVA"], ["WXDi-P09", "CONFLATED DIVA"], ["WXDi-P08", "SPREAD DIVA"], ["WXDi-P07", "WELCOME BACK DIVA ～Lostorage～"], ["WXDi-P06", "WELCOME BACK DIVA ～selector～"], ["WXDi-D08", "DIVA DEBUT DECK WHITE HOPE"], ["WXDi-P05", "CURIOSITY DIVA"], ["WXDi-P04", "VERTEX DIVA"], ["WXDi-D07", "TOP DIVA DECK D・X・M"], ["WXDi-P03", "STANDUP DIVA"], ["WXDi-P02", "CHANGING DIVA"], ["WXDi-P01", "GLOWING DIVA"], ["WXDi-D06", "DIVA DEBUT DECK DIAGRAM"], ["WXDi-D05", "DIVA DEBUT DECK うちゅうのはじまり"], ["WXDi-D04", "DIVA DEBUT DECK Card Jockey"], ["WXDi-D03", "DIVA DEBUT DECK No Limit"], ["WXDi-P00", "INTERLUDE DIVA"], ["WXDi-D02", "DIVA DEBUT DECK にじさんじ ver.さんばか"], ["WXDi-D01", "ANCIENT SURPRISE"], ["PR-Di", "PRカード"], ["SP", "SPカード"]], "lrigs": ["アト", "タウィル", "ウムル", "リゼ", "美兎", "アンジュ", "とこ", "ヒラナ", "アキノ", "レイ", "LION", "LOVIT", "WOLF", "タマゴ", "ノヴァ", "バン", "ムジカ", "マドカ", "サンガ", "エクス", "デウス", "マキナ", "みこみこ", "まほまほ", "ゆかゆか", "タマ", "花代", "緑子", "ユヅキ", "ピルルク", "ウリス", "リル", "ドーナ", "あや", "エルドラ", "アン", "イオナ", "カーニバル", "レイラ", "ママ", "メル", "ナナシ", "グズ子", "リメンバ", "ミルルン", "ハナレ", "サシェ", "アイヤイ", "アルフォウ", "ミュウ", "夢限", "アズサ", "ネル", "シロコ", "ヒナ", "ホシノ", "サオリ", "ミヤコ", "ユカリ", "シュン", "補習授業部", "C&C", "対策委員会", "風紀委員会", "アザエラ", "ガブリエラ", "ミカエラ", "るう子", "あきら", "ひとえ", "ちより", "ヤミノ", "ララ・ルー", "ソウイ", "?", "ネージュ", "ジール", "リップル", "ミーティア", "ヴィオラ", "ゆきめ"], "classes": ["奏像：天使", "奏像：悪魔", "奏像：美巧", "奏像：英知", "奏像：武勇", "奏像：プリパラ", "奏武：アーム", "奏武：ウェポン", "奏武：遊具", "奏武：毒牙", "奏武：トリック", "奏武：ブルアカ", "奏羅：宝石", "奏羅：植物", "奏羅：原子", "奏羅：宇宙", "奏羅：微菌", "奏械：電機", "奏械：古代兵器", "奏械：迷宮", "奏械：調理", "奏械：乗機", "奏械：バーチャル", "世怜音女学院", "奏械：電音部", "奏生：水獣", "奏生：空獣", "奏生：地獣", "奏生：龍獣", "奏生：凶蟲", "奏生：怪異", "奏元", "奏像：プリオケ"]};
+/* ALLSTAR 版（../search_allstar/）會先載入 allstar_data.js 設定 WX_SEARCH_CFG；沒有設定時就是一般 DIVA 版 */
+var CFG = window.WX_SEARCH_CFG || null;
+if(CFG && CFG.sets) META.sets = CFG.sets(META.sets);
 var LANG_KEY = 'wxsearch_lang', THEME_KEY = 'wxsearch_theme', PAGE_SIZE = 60;
 var results = [], shown = 0, currentIdx = -1;
 function el(id){ return document.getElementById(id); }
@@ -12,8 +15,9 @@ function norm(s){ return String(s).normalize('NFKC').toUpperCase(); }
 function priceOf(c){ var p = (typeof PRICE_INFO !== 'undefined' && PRICE_INFO.prices) ? PRICE_INFO.prices[c[ID]] : null; return p && p.price != null ? p.price : null; }
 
 /* ===== 每張卡預先算好各條件組的值 ===== */
-function typeGroup(t){ return t.split(' ')[0]; }   // シグニ クラフト → シグニ
+function typeGroup(t){ t = t.split(' ')[0]; return (CFG && t == 'レゾナ') ? 'シグニ' : t; }   // シグニ クラフト → シグニ（ALLSTAR：舊レゾナ也算シグニ）
 function setKey(id){
+	if(CFG && CFG.setKey) return CFG.setKey(id);
 	if(id.indexOf('PR-') == 0) return 'PR-Di';
 	if(id.indexOf('SP') == 0) return 'SP';
 	return id.split('-').slice(0, 2).join('-');      // WX26-P1-LRe01 → WX26-P1
@@ -21,6 +25,7 @@ function setKey(id){
 var CARDS = cardData.map(function(c, i){
 	var T = typeGroup(c[TYPE]), parts = c[CLASS] ? c[CLASS].split('/') : [];
 	var isLrig = T == 'ルリグ' || T == 'アシストルリグ', isSigni = T == 'シグニ';
+	var cparts = (CFG && CFG.classParts && isSigni) ? CFG.classParts(c[CLASS]) : parts;
 	var hasTeam = c[JP_TEXT].indexOf('【チーム】') != -1 || c[JP_TEXT].indexOf('【ドリームチーム】') != -1;
 	return {
 		c: c, idx: i,
@@ -31,8 +36,10 @@ var CARDS = cardData.map(function(c, i){
 			level: c[LEVEL] !== '' ? [c[LEVEL]] : [],
 			set: [setKey(c[ID])],
 			lrig: isLrig ? parts : [],
-			class: isSigni ? parts.filter(function(p){ return p.indexOf('派') == -1; }) : [],
-			faction: isSigni ? parts.filter(function(p){ return p.indexOf('派') != -1; }) : [],
+			class: isSigni ? cparts.filter(function(p){ return p.indexOf('派') == -1; }) : [],
+			faction: isSigni ? cparts.filter(function(p){ return p.indexOf('派') != -1; }) : [],
+			era: CFG && CFG.eraOf ? [CFG.eraOf(c[ID])] : [],
+			restrict: CFG && CFG.restrictOf ? [CFG.restrictOf(c)] : [],
 			timing: c[TIMING] ? c[TIMING].split(',') : [],
 			lb: (T == 'シグニ' || T == 'スペル') ? [c[LB] == '1' ? 'LBあり' : 'LBなし'] : [],
 			story: [c[STORY] || '無印'],
@@ -69,6 +76,15 @@ var FACETS = [
 	{key:'set', label:'商品', values: ordered(META.sets.map(function(s){ return s[0]; }), allValues('set')), scroll:true, labelOf:function(v){ return esc(v) + (SET_NAME[v] ? ' <small>' + esc(SET_NAME[v]) + '</small>' : ''); }},
 	{key:'price', label:'價格 (yuyu-tei, 円)', range:true}
 ];
+if(CFG){   // ALLSTAR：加「世代」「繭の部屋」、キー卡、レベル5；沒有卡價
+	facet('type').values = ['ルリグ','アシストルリグ','ピース','アーツ','キー','シグニ','スペル'];
+	facet('level').values = ['0','1','2','3','4','5'];
+	if(CFG.classOrder) facet('class').values = CFG.classOrder(META.classes, allValues('class'));
+	FACETS = FACETS.filter(function(f){ return f.key != 'price'; });
+	facet('story').labelOf = facet('story').chipText = function(v){ return v == '無印' ? '非ディソナ' : esc(v); };   // 避免和「世代：無印」混淆
+	FACETS.splice(1, 0, {key:'era', label:'世代', values:['無印','キー','DIVA']});
+	FACETS.push({key:'restrict', label:'繭の部屋（使用制限）', values:['使用禁止','同時使用制限','制限なし']});
+}
 var MODE_HINT = {any:'任一：具有任一個所選項目即可。', all:'全部：所選項目都要有，可以多出其他項目。', exact:'完全一致：剛好就是所選項目，不能多也不能少。'};
 function facet(key){ return FACETS.filter(function(f){ return f.key == key; })[0]; }
 function visible(f){ return !f.show || f.show(); }
@@ -315,7 +331,7 @@ function renderActive(){
 		if(!isActive(f)) return;
 		var txt;
 		if(f.range){ var r = state.range[f.key]; txt = (r[0] != null ? r[0] : '') + '〜' + (r[1] != null ? r[1] : ''); }
-		else { var md = f.modal ? state.mode[f.key] : 'any'; txt = state.sel[f.key].map(esc).join(md == 'any' ? '／' : '＋') + (md == 'exact' ? ' のみ' : ''); }
+		else { var md = f.modal ? state.mode[f.key] : 'any'; txt = state.sel[f.key].map(function(v){ return f.chipText ? f.chipText(v) : esc(v); }).join(md == 'any' ? '／' : '＋') + (md == 'exact' ? ' のみ' : ''); }
 		html += '<button class="achip" data-rm="' + f.key + '"><i>' + f.label + '</i><b>' + txt + '</b><span class="x">✕</span></button>'; n++;
 	});
 	if(n > 1) html += '<button class="achip clearall" id="chipClearAll">全部清除</button>';
@@ -599,8 +615,9 @@ function infoTable(d){
 	r("カード名", '<a href="https://www.takaratomy.co.jp/products/wixoss/card_list.php?card=card_detail&card_no=' + d[ID] + '" target="_blank" rel="noopener">' + d[NAME] + '</a>');
 	var og = originOf(d);
 	if(og) rows.push('<tr class="origin"><th>語源</th><td><b>' + esc(og[0]) + '</b>' + (og[1] ? '<br><span class="og">' + esc(og[1]) + '</span>' : '') + '</td></tr>');
-	r("価格 (yuyu-tei)", priceCell(d[ID]));
+	if(!CFG) r("価格 (yuyu-tei)", priceCell(d[ID]));
 	r("カード種類", T);
+	if(CFG && CFG.extraRows) rows.push(CFG.extraRows(d));
 	if(isPiece(T)){
 		story(); r("色", d[COLOR]); r("コスト", d[COST]); r("使用タイミング", showTiming(d[TIMING]));
 	} else if(T == "アーツ" || T == "アーツ クラフト"){
@@ -613,7 +630,7 @@ function infoTable(d){
 	} else if(T == "アシストルリグ"){
 		r("カードタイプ", d[CLASS]); story(); r("色", d[COLOR]); r("レベル", d[LEVEL]); r("リミット", showLimit(d));
 		r("グロウコスト", d[COST]); team(); r("使用タイミング", showTiming(d[TIMING]));
-	} else if(T == "シグニ" || T == "シグニ クラフト" || T == "シグニ レゾナ/クラフト"){
+	} else if(T == "シグニ" || T == "シグニ クラフト" || T == "シグニ レゾナ/クラフト" || T == "レゾナ"){
 		r("カードタイプ", d[CLASS]); story(); r("色", d[COLOR]); r("レベル", d[LEVEL]);
 		if(d[ID] == "WXDi-P07-050") r("リミット", d[LIMIT]);
 		r("パワー", d[POWER]);
@@ -622,7 +639,7 @@ function infoTable(d){
 		story(); r("色", d[COLOR]); r("コスト", d[COST]);
 	}
 	var txt = (lang() == "TW" && d[TW_TEXT] != "") ? d[TW_TEXT] : d[JP_TEXT];
-	rows.push('<tr><td colspan="2">' + str_to_img(txt) + '</td></tr>');
+	rows.push('<tr><td colspan="2">' + (CFG && CFG.strToImg ? CFG.strToImg(str_to_img(txt)) : str_to_img(txt)) + '</td></tr>');
 	return '<table class="info">' + rows.join('') + '</table>';
 }
 
