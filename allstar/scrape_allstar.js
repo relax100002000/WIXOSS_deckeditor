@@ -179,6 +179,17 @@ function stripTrailingBracket(name) {
 	return str;
 }
 
+// 官網卡圖 404 的卡（2026/12/22 檢查）：改用 WIXOSS Wiki (fandom) 的卡圖
+const IMG_OVERRIDE = {
+	'WX22-Re10': 'https://static.wikia.nocookie.net/selector-wixoss/images/b/b1/WX22-Re10.jpg/revision/latest',
+	'WX22-Re11': 'https://static.wikia.nocookie.net/selector-wixoss/images/7/7d/WX22-Re11.jpg/revision/latest',
+	'WX22-Re12': 'https://static.wikia.nocookie.net/selector-wixoss/images/c/c8/WX22-Re12.jpg/revision/latest',
+	'WX22-Re13': 'https://static.wikia.nocookie.net/selector-wixoss/images/4/49/WX22-Re13.jpg/revision/latest',
+	'WXEX1-80Re': 'https://static.wikia.nocookie.net/selector-wixoss/images/7/77/WXEX1-80Re.jpg/revision/latest',
+	'WXEX1-81Re': 'https://static.wikia.nocookie.net/selector-wixoss/images/1/13/WXEX1-81Re.jpg/revision/latest',
+	'WDK16-TK-01A': 'https://static.wikia.nocookie.net/selector-wixoss/images/4/48/WDK16-TK-01A.jpg/revision/latest',
+};
+
 function writeOutput(cache, products, outPath) {
 	const prods = orderedProducts(cache, products);
 	const order = [];
@@ -198,6 +209,7 @@ function writeOutput(cache, products, outPath) {
 		r[4] = String(r[4]).replace(/\s*\n\s*/g, ' ');
 		r[5] = String(r[5]).replace(/\s*\n\s*：/g, '：').replace(/\s*\n\s*/g, '/');   // card type with two classes: "精像：悪魔\n精武：遊具" -> "精像：悪魔/精武：遊具"
 		r[2] = cleanPromoName(id, r[2]);
+		if (IMG_OVERRIDE[id]) r[1] = IMG_OVERRIDE[id];
 		return '\t[\n' + r.map((v, i) => '\t\t' + jsStr(v) + (i < r.length - 1 ? ', ' : ' ') + '//' + NAMES[i]).join('\n') + '\n\t]';
 	}).join(',\n');
 	out += '\n];\n';

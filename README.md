@@ -2,6 +2,13 @@
    
 Author: ZZZ  
   
+20261222 v2.26  
+1.ALLSTAR(無印・キー)卡圖比對：以遊々亭與WIXOSS Wiki(fandom)比對官網卡片庫，補上官網沒有收錄的卡圖共558張(js/same_name_extra.js)  
+  シークレット／SC、特殊封入卡(野球BB・ビジネスマナーBM・カレンダーCL・グリーティングGC・CDジャケット・人狼JR・AS・WS・BE・TR・バリアブルV・WX15-Re)、  
+  官網漏收的SP／PR(SP04・SP08・SP38-007/008・SPK13・SPK16 D/F/G・SPK03-25/26・PR-149/203/209/223/231/000A・PR-K063/K069)、サイン入り／箔押し版、  
+  卡號為???的隱藏Lv0ルリグ(卡號自訂為「彈號-???-名稱」，例：WX01-???-タマ)；不含P(パラレル，同圖閃卡)  
+2.官網卡圖404的7張(WX22-Re10～Re13、WXEX1-80Re/81Re、WDK16-TK-01A)改用WIXOSS Wiki卡圖(allstar/scrape_allstar.js IMG_OVERRIDE)  
+  
 20261222 v2.25  
 1.search/ 卡片搜尋頁新增組牌功能：畫面底部有可收合的牌組列，收起時只顯示牌組名稱與張數，點開後可看整副牌(ルリグ／ピース／アーツ／シグニ・スペル)  
   牌組清單與 Deck Code 和 index.html 共用 localStorage(DeckNameList)，可直接載入 index.html 存的牌組，儲存／另存後 index.html 也看得到；編輯中的牌組會自動記住  

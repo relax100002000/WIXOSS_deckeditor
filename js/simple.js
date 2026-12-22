@@ -159,7 +159,7 @@ function showPreview(key) {
 	$id('bigImg').onerror = function () { this.onerror = null; this.src = BACK; };
 	var cols = g.colors.map(function (k) { return '<span class="dot ' + colorCls(k) + '">' + k + '</span>'; }).join('');
 	var r = '<div class="pname">' + esc(c[NAME]) + '</div>';
-	r += '<div>' + cols + ' ' + esc(c[TYPE]) + ' / ' + esc(c[ID]) + ' / ' + esc(c[RARE]) + '</div>';
+	r += '<div>' + cols + ' ' + esc(c[TYPE]) + ' / ' + esc(c[ID]) + '</div>';
 	var st = [];
 	if (c[LEVEL] !== '') st.push('レベル ' + c[LEVEL]);
 	if (c[COST]) st.push('コスト ' + c[COST]);
@@ -176,7 +176,7 @@ function showPreview(key) {
 	var vh = '';
 	g.variants.slice().sort(function (a, b) { return a[ID] < b[ID] ? 1 : -1; }).forEach(function (v) {
 		vh += '<img class="vthumb' + (v[ID] === c[ID] ? ' sel' : '') + '" referrerpolicy="no-referrer" loading="lazy" src="' + esc(v[SRC]) + '" data-id="' + esc(v[ID]) +
-			'" title="' + esc(v[ID] + ' ' + v[RARE]) + '" onerror="this.style.display=\'none\'">';
+			'" title="' + esc(v[ID]) + '" onerror="this.style.display=\'none\'">';
 	});
 	$id('variants').innerHTML = g.variants.length > 1 ? vh : '';
 	[].forEach.call(document.querySelectorAll('.vthumb'), function (el) {
