@@ -715,8 +715,51 @@ window.__proto = {state: state, compute: compute, run: run, parseQuery: parseQue
 
 /* ===== 安裝 App / service worker ===== */
 var deferredPrompt = null;
-window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; el('installBtn').style.display = 'inline-block'; });
-el('installBtn').addEventListener('click', function(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt = null; el('installBtn').style.display = 'none'; } });
+// 安裝 App：瀏覽器支援時直接跳出安裝視窗；不支援（iPhone Safari 等）或已被關過時，顯示手動安裝步驟
+(function(){
+  var btn = el('installBtn'); if(!btn) return;
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var manual = !!(btn.closest && btn.closest('.row0'));  // 猜名測驗頁沒有 row0：維持原本「瀏覽器可安裝時才顯示」
+  if(standalone){ btn.hidden = true; return; }
+  if(!manual) btn.hidden = true;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; if(!manual) btn.hidden = false; });
+  window.addEventListener('appinstalled', function(){ deferredPrompt = null; btn.hidden = true; });
+  btn.addEventListener('click', function(){
+    if(deferredPrompt){
+      var p = deferredPrompt; deferredPrompt = null; p.prompt();
+      if(!manual) btn.hidden = true;
+      if(p.userChoice) p.userChoice.then(function(r){ if(r && r.outcome == 'accepted') btn.hidden = true; });
+      return;
+    }
+    if(manual) showInstallHelp();
+  });
+  function showInstallHelp(){
+    var ua = navigator.userAgent;
+    var ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var android = /Android/.test(ua);
+    var steps, note = '';
+    if(ios){
+      steps = ['用 Safari 開啟這一頁', '點下方工具列的「分享」按鈕（方框加向上箭頭）', '往下找到「加入主畫面」，再點「新增」'];
+      note = 'iOS 16.4 以上的 Chrome／Edge 也可從分享選單加入主畫面。';
+    } else if(android){
+      steps = ['用 Chrome 開啟這一頁', '點右上角的「⋮」選單', '選「安裝應用程式」或「加到主畫面」，再點「安裝」'];
+      note = '若選單裡沒有這個選項，可能已經安裝過了，請到手機主畫面或應用程式列表找。';
+    } else {
+      steps = ['用 Chrome 或 Edge 開啟這一頁', '點網址列右側的「安裝」圖示', '或從右上角選單選「投放、儲存及分享」→「安裝網頁應用程式」（Edge：「應用程式」→「安裝此網站為應用程式」）'];
+      note = 'macOS Safari 可用選單「檔案」→「加入 Dock」。';
+    }
+    var box = el('installHelp');
+    if(!box){
+      box = document.createElement('div'); box.id = 'installHelp';
+      box.addEventListener('click', function(e){ if(e.target === box || e.target.className == 'close') box.hidden = true; });
+      document.body.appendChild(box);
+    }
+    box.innerHTML = '<div class="box" role="dialog" aria-label="安裝 App"><h3>安裝 App</h3><ol>' +
+      steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+      (note ? '<p>' + note + '</p>' : '') + '<button class="close" type="button">知道了</button></div>';
+    box.hidden = false;
+  }
+})();
 if('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js'); });
 fromURL(); el('q').value = state.q; el('searchbox').classList.toggle('has', !!state.q);
 applyTheme(); applyLang(); run();
