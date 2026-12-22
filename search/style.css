@@ -153,3 +153,6 @@ body.dockOpen{padding-bottom:72vh}
 .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* 手機：牌組列展開時縮小高度，避免擋住卡片庫 */
 @media (max-width:700px),(max-height:520px){#dockPanel{max-height:36vh}body.dockOpen{padding-bottom:calc(36vh + 56px)}}
+/* 禁限卡：禁止=紅實線框、制限=橘虛線框 */
+.card .imgwrap.banned{outline:2px solid #e53935;outline-offset:-2px}
+.card .imgwrap.banned2{outline:2px dashed #fb8c00;outline-offset:-2px}
