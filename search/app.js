@@ -340,7 +340,8 @@ function renderActive(){
 }
 function cardTile(x, i){
 	var c = x.c, price = state.sort == 'price' && x.price != null ? '<div class="price">' + x.price.toLocaleString('ja-JP') + ' 円</div>' : '';
-	return '<button class="card" data-idx="' + i + '"><div class="imgwrap"><img loading="lazy" decoding="async" src="' + esc(c[SRC]) + '" alt=""></div>' +
+	var dn = deckCopies(c);
+	return '<button class="card" data-idx="' + i + '"><div class="imgwrap"><img loading="lazy" decoding="async" src="' + esc(c[SRC]) + '" alt="">' + (dn ? '<span class="inDeck">×' + dn + '</span>' : '') + '</div>' +
 		'<div class="cap"><div class="cid">' + esc(c[ID]) + '</div><div class="cname">' + esc(c[NAME]) + '</div>' + price + '</div></button>';
 }
 var RES = [];
@@ -409,7 +410,25 @@ if(el('shareBtn')) el('shareBtn').addEventListener('click', function(){
 	(navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(function(){ b.textContent = '✓'; }, function(){ prompt('網址', location.href); }).then(function(){ setTimeout(function(){ b.textContent = '🔗'; }, 1200); });
 });
 el('filterBtn').addEventListener('click', function(){ renderFacets(); openSheet('filterSheet'); });
-if(el('grid')) el('grid').addEventListener('click', function(e){ var t = e.target.closest('.card'); if(t) showDetail(+t.dataset.idx); });
+/* 牌組列收起：點卡＝看詳細；牌組列展開：點卡＝加入牌組，長按＝看詳細 */
+(function(){
+	var timer = null, fired = false, pressed = null;
+	function dockOpen(){ return el('dockPanel').classList.contains('open'); }
+	function clear(){ clearTimeout(timer); timer = null; }
+	el('grid').addEventListener('pointerdown', function(e){
+		var t = e.target.closest('.card'); if(!t || !dockOpen() || e.button === 2) return;
+		fired = false; pressed = t; clear();
+		timer = setTimeout(function(){ fired = true; showDetail(+t.dataset.idx); }, 1000);
+	});
+	['pointerup','pointerleave','pointercancel','pointermove'].forEach(function(ev){ el('grid').addEventListener(ev, clear); });
+	el('grid').addEventListener('contextmenu', function(e){ if(dockOpen() && e.target.closest('.card')){ e.preventDefault(); } });
+	el('grid').addEventListener('click', function(e){
+		var t = e.target.closest('.card'); if(!t) return;
+		if(fired){ fired = false; return; }
+		if(dockOpen()){ var r = deckAdd(results[+t.dataset.idx], null); if(r) toast(r); return; }
+		showDetail(+t.dataset.idx);
+	});
+})();
 if(el('sentinel')) new IntersectionObserver(function(en){ if(en[0].isIntersecting) renderMore(); }, {rootMargin: '800px'}).observe(el('sentinel'));
 
 var openStack = [];
@@ -674,11 +693,13 @@ function showDetail(idx){
 		'<button class="btn" id="nextCard"' + (idx >= results.length - 1 ? ' disabled' : '') + '>下一張 ›</button></div>' +
 		'<img class="detail-img" id="detailImg" src="' + esc(d[SRC]) + '" alt="' + esc(d[ID]) + '">' +
 		altArtBlock(d) +
+		deckRowHtml() +
 		infoTable(d) +
 		'<div class="comment"><h3>註解（與 deckeditor 共用，可被關鍵字搜尋）</h3><textarea id="comment">' + esc(cm) + '</textarea>' +
 		'<button class="btn" id="saveComment">更新</button></div>';
 	el('detailBody').scrollTop = 0;
 	wireAltArt(d);
+	wireDetailDeck(d);
 	el('prevCard').onclick = function(){ if(idx > 0) showDetail(idx - 1); };
 	el('nextCard').onclick = function(){ if(idx < results.length - 1) showDetail(idx + 1); };
 	el('saveComment').onclick = function(){
@@ -710,6 +731,7 @@ function wireAltArt(d){
 		var it = e.target.closest('.altart-item'); if(!it) return;
 		grid.querySelectorAll('.altart-item').forEach(function(x){ x.classList.toggle('on', x === it); });
 		el('detailImg').src = it.dataset.src;
+		detailArt = it.dataset.id == d[ID] ? null : it.dataset.id;
 		// 略号／カード名連結／価格也跟著換成所選卡圖的卡號
 		var artId = it.dataset.id;
 		el('detailTitle').textContent = artId;
@@ -728,7 +750,240 @@ function wireAltArt(d){
 	};
 }
 
-window.__proto = {state: state, compute: compute, run: run, parseQuery: parseQuery};
+/* ===== 組牌（與 ../index.html 共用 localStorage：DeckNameList ＋ 各牌組 Deck Code） ===== */
+var DECK_KEY = 'wxsearch_deck', ZONES = ['l','p','a','s'], ZHEAD = {l:'ldeck', p:'pdeck', a:'adeck', s:'sdeck'};
+var ZMAX = {l:10, p:2, a:8, s:40}, ZLABEL = {l:'ルリグ', p:'ピース', a:'アーツ', s:'シグニ・スペル'};
+var COLOR_RANK = {'白赤緑':1,'赤白青':2,'青白緑':3,'青白黒':4,'緑赤青':5,'黒青緑':6,'白赤':8,'白青':9,'白緑':10,'白黒':11,'赤青':12,'青赤':13,'赤緑':14,'赤黒':15,'青緑':16,'緑黒':17,'黒緑':18,'白':19,'赤':20,'青':21,'緑':22,'黒':23};
+var BYID = {}; cardData.forEach(function(c){ BYID[c[ID]] = c; });
+var deck = {name:'', dirty:false, l:[], p:[], a:[], s:[]};   // 每項 {c: 卡, art: 異圖卡號或 null}
+
+function zoneOf(c){
+	var t = c[TYPE];
+	if(t == 'ルリグ' || t == 'アシストルリグ') return 'l';
+	if(t == 'ピース' || t == 'ピース リレー') return 'p';
+	if(t == 'アーツ') return 'a';
+	if(t == 'シグニ' || t == 'スペル') return 's';
+	return null;
+}
+function codeId(e){ return e.art || e.c[ID]; }
+function entrySrc(e){ return e.art ? (sameNameExtraImg[e.art] || (typeof SAME_NAME_IMG_BASE !== 'undefined' ? SAME_NAME_IMG_BASE + e.art.split('-')[0] + '/' + e.art + '.jpg' : e.c[SRC])) : e.c[SRC]; }
+function deckCopies(c){ var z = zoneOf(c); return z ? deck[z].filter(function(e){ return e.c[ID] == c[ID]; }).length : 0; }
+function sortZone(z){
+	var a = deck[z];
+	if(z == 's'){
+		a.sort(function(x, y){
+			var cx = x.c, cy = y.c, tx = cx[TYPE] == 'スペル' ? 1 : 0, ty = cy[TYPE] == 'スペル' ? 1 : 0;
+			if(tx != ty) return tx - ty;
+			if(+cx[LEVEL] != +cy[LEVEL]) return +cx[LEVEL] - +cy[LEVEL];
+			var kx = COLOR_RANK[cx[COLOR]] || 0, ky = COLOR_RANK[cy[COLOR]] || 0;
+			if(kx != ky) return kx - ky;
+			var lx = cx[LB] == '1' ? 0 : 1, ly = cy[LB] == '1' ? 0 : 1;
+			if(lx != ly) return lx - ly;
+			return cx[ID] < cy[ID] ? -1 : cx[ID] > cy[ID] ? 1 : 0;
+		});
+	} else if(z == 'l'){
+		var order = []; a.forEach(function(e){ if(order.indexOf(e.c[CLASS]) == -1) order.push(e.c[CLASS]); });
+		a.sort(function(x, y){ return order.indexOf(x.c[CLASS]) - order.indexOf(y.c[CLASS]) || +x.c[LEVEL] - +y.c[LEVEL]; });
+	}
+}
+// 回傳空字串＝成功，否則是失敗原因
+function deckAdd(c, art){
+	var z = zoneOf(c);
+	if(!z) return '這類卡不能加入牌組';
+	if(z == 'l' && (c[ID] == 'WXDi-P13-003B' || c[ID] == 'WXDi-P16-001B')) return '這張卡不能加入牌組';
+	if(deck[z].length >= ZMAX[z]) return ZLABEL[z] + '已滿（' + ZMAX[z] + ' 張）';
+	if(z == 's'){
+		var same = deck.s.filter(function(e){ return e.c[NAME] == c[NAME]; }).length, lim = c[BAN] != '' ? parseInt(c[BAN], 10) : 4;
+		if(same >= lim) return '同名卡最多 ' + lim + ' 張';
+	} else if(deck[z].some(function(e){ return e.c[ID] == c[ID]; })) return '此區同一張卡只能放 1 張';
+	deck[z].push({c: c, art: art && art != c[ID] ? art : null});
+	sortZone(z); deckChanged(); return '';
+}
+function deckRemove(c){
+	var z = zoneOf(c); if(!z) return;
+	for(var i = deck[z].length - 1; i >= 0; i--) if(deck[z][i].c[ID] == c[ID]){ deck[z].splice(i, 1); deckChanged(); return; }
+}
+function deckCode(){ return ZONES.map(function(z){ return [ZHEAD[z]].concat(deck[z].map(codeId)).join(','); }).join('\n'); }
+
+/* 卡號 → 牌組項目（卡表沒有的卡號＝同名卡圖，還原成同名的卡並套上該卡圖） */
+var idToKey = null;
+function resolveEntry(id){
+	if(BYID[id]) return {c: BYID[id], art: null};
+	if(!idToKey){
+		sameNameArts(cardData[0]);   // 建立 sameNameMap
+		idToKey = {}; Object.keys(sameNameMap).forEach(function(k){ sameNameMap[k].forEach(function(i){ idToKey[i] = k; }); });
+	}
+	var key = idToKey[id]; if(!key) return null;
+	var diva = /^(WXDi|WX2\d|WDi|SPDi|PR-Di)/, first = null;
+	for(var i = 0; i < cardData.length; i++){
+		if(sameNameKey(cardData[i][NAME]) != key) continue;
+		if(diva.test(cardData[i][ID]) == diva.test(id)) return {c: cardData[i], art: id};
+		if(!first) first = cardData[i];
+	}
+	return first ? {c: first, art: id} : null;
+}
+function loadCode(code){
+	var lines = String(code || '').split('\n'), rows = {};
+	lines.forEach(function(ln){ var p = ln.trim().split(','); rows[p[0]] = p.slice(1); });
+	ZONES.forEach(function(z){
+		deck[z] = (rows[ZHEAD[z]] || []).map(function(id){ return resolveEntry(id.trim()); }).filter(Boolean);
+	});
+}
+
+/* 與 index.html 共用的牌組清單 */
+function readNames(){
+	var raw = localStorage.getItem('DeckNameList'); if(!raw) return [];
+	try { var j = JSON.parse(raw); if(Array.isArray(j)) return j; } catch(e){}
+	return raw.split(',').filter(Boolean);
+}
+function writeNames(a){ localStorage.setItem('DeckNameList', JSON.stringify(a)); }
+function persistDeck(){ try { localStorage.setItem(DECK_KEY, JSON.stringify({name: deck.name, dirty: deck.dirty, code: deckCode()})); } catch(e){} }
+function toast(msg){
+	var t = el('toast'); t.textContent = msg; t.classList.add('show');
+	clearTimeout(toast.t); toast.t = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+}
+function deckChanged(){ deck.dirty = true; persistDeck(); renderDock(); refreshBadges(); refreshDetailDeck(); }
+
+function refreshBadges(){
+	document.querySelectorAll('#grid .card').forEach(function(t){
+		var c = results[+t.dataset.idx]; if(!c) return;
+		var n = deckCopies(c), b = t.querySelector('.inDeck');
+		if(n){ if(!b){ b = document.createElement('span'); b.className = 'inDeck'; t.querySelector('.imgwrap').appendChild(b); } b.textContent = '×' + n; }
+		else if(b) b.remove();
+	});
+}
+
+function renderDock(){
+	var counts = ZONES.map(function(z){ return deck[z].length; });
+	el('dockName').textContent = (deck.name || '（未命名）') + (deck.dirty ? ' *' : '');
+	el('dockCounts').textContent = 'L' + counts[0] + ' P' + counts[1] + ' A' + counts[2] + ' S' + counts[3] + '/40';
+	if(!el('dockPanel').classList.contains('open')) return;
+	var names = readNames(), opt = '<option value="">（目前工作中的牌組）</option>' + names.map(function(n){ return '<option value="' + esc(n) + '"' + (n == deck.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+	el('deckSel').innerHTML = opt;
+	var html = '<div class="note" style="margin:0 0 4px">點上方卡庫的卡＝加入牌組，長按＝看詳細；長按（電腦：右鍵）牌組裡的卡圖可換卡圖</div>';
+	ZONES.forEach(function(z){
+		var groups = [];
+		deck[z].forEach(function(e){ var k = codeId(e), g = groups[groups.length - 1]; if(g && g.k == k) g.n++; else groups.push({k: k, e: e, n: 1}); });
+		html += '<div class="dzone"><h4>' + ZLABEL[z] + ' <span>' + deck[z].length + ' / ' + ZMAX[z] + '</span></h4><div class="dgrid">' +
+			(groups.length ? groups.map(function(g){
+				return '<div class="dcard"><img loading="lazy" src="' + esc(entrySrc(g.e)) + '" alt="" data-id="' + esc(g.e.c[ID]) + '" data-key="' + esc(g.k) + '">' +
+					(g.n > 1 ? '<span class="inDeck">×' + g.n + '</span>' : '') +
+					'<div class="dbtn"><button data-dm="' + esc(g.e.c[ID]) + '">−</button><button data-dp="' + esc(g.e.c[ID]) + '" data-art="' + esc(g.e.art || '') + '">＋</button></div></div>';
+			}).join('') : '<div class="note">尚無卡片</div>') + '</div></div>';
+	});
+	el('dockBody').innerHTML = html;
+}
+function setDockOpen(open){
+	el('dockPanel').classList.toggle('open', open);
+	el('dockArrow').textContent = open ? '▼' : '▲';
+	document.body.classList.toggle('dockOpen', open);
+	if(open) renderDock();
+}
+el('dockBar').addEventListener('click', function(){ setDockOpen(!el('dockPanel').classList.contains('open')); });
+el('dockBody').addEventListener('click', function(e){
+	var m = e.target.closest('[data-dm]'), p = e.target.closest('[data-dp]'), c;
+	if(m){ c = BYID[m.dataset.dm]; if(c) deckRemove(c); }
+	else if(p){ c = BYID[p.dataset.dp]; if(c){ var r = deckAdd(c, p.dataset.art || null); if(r) toast(r); } }
+	else if(e.target.tagName == 'IMG'){ var cc = BYID[e.target.dataset.id], i = results.indexOf(cc); if(cc && i != -1) showDetail(i); else if(cc) toast('此卡不在目前搜尋結果中'); }
+});
+function confirmDiscard(){ return !deck.dirty || (deck.l.length + deck.p.length + deck.a.length + deck.s.length == 0) || confirm('目前牌組有未儲存的變更，要放棄嗎？'); }
+el('deckSel').addEventListener('change', function(){
+	var n = this.value;
+	if(!n){ renderDock(); return; }
+	if(!confirmDiscard()){ renderDock(); return; }
+	loadCode(localStorage.getItem(n) || ''); deck.name = n; deck.dirty = false; persistDeck(); renderDock(); refreshBadges(); refreshDetailDeck();
+});
+function saveAs(name){
+	if(!name){ toast('請輸入牌組名稱'); return; }
+	if(/_WXcomment|_HOLOcomment|_NAcomment/.test(name)){ toast('名稱不可用'); return; }
+	var names = readNames(), exist = names.indexOf(name) != -1;
+	if(exist && name != deck.name && !confirm('已有同名牌組，要覆蓋嗎？')) return;
+	localStorage.setItem(name, deckCode());
+	if(!exist){ names.push(name); writeNames(names); }
+	deck.name = name; deck.dirty = false; persistDeck(); renderDock(); toast('已儲存「' + name + '」（index.html 也看得到）');
+}
+el('deckSave').addEventListener('click', function(){ if(deck.name) saveAs(deck.name); else { var n = prompt('牌組名稱'); if(n) saveAs(n.trim()); } });
+el('deckSaveAs').addEventListener('click', function(){ var n = prompt('另存為（牌組名稱）', deck.name); if(n) saveAs(n.trim()); });
+el('deckClear').addEventListener('click', function(){ if(!confirm('清空目前牌組？（不會刪除已儲存的牌組）')) return; ZONES.forEach(function(z){ deck[z] = []; }); deck.name = ''; deck.dirty = false; persistDeck(); renderDock(); refreshBadges(); refreshDetailDeck(); });
+el('deckCopy').addEventListener('click', function(){
+	el('codeText').value = deckCode();
+	el('codeCopy').textContent = '複製';
+	openSheet('codeSheet');
+});
+el('codeCopy').addEventListener('click', function(){
+	var t = el('codeText'), b = this; t.select();
+	(navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function(){ b.textContent = '已複製 ✓'; }, function(){ try { document.execCommand('copy'); b.textContent = '已複製 ✓'; } catch(e){ toast('請手動複製'); } });
+});
+el('deckImport').addEventListener('click', function(){
+	var code = prompt('貼上 Deck Code'); if(!code) return;
+	if(!confirmDiscard()) return;
+	loadCode(code.replace(/\\n/g, '\n')); deck.name = ''; deck.dirty = true; persistDeck(); renderDock(); refreshBadges(); refreshDetailDeck();
+});
+(function restoreDeck(){
+	try { var s = JSON.parse(localStorage.getItem(DECK_KEY) || 'null'); if(s){ loadCode(s.code); deck.name = s.name || ''; deck.dirty = !!s.dirty; } } catch(e){}
+	renderDock();
+})();
+
+
+/* 長按（或右鍵）牌組裡的卡 → 換卡圖 */
+var artPick = null;   // {c, key}  key＝目前這組的 codeId
+function openArtPick(c, key){
+	var arts = sameNameArts(c);
+	if(arts.length <= 1){ toast('這張卡沒有其他卡圖'); return; }
+	artPick = {c: c, key: key};
+	el('artPickTitle').textContent = c[NAME];
+	var n = ZONES.reduce(function(t, z){ return t + deck[z].filter(function(e){ return e.c[ID] == c[ID] && codeId(e) == key; }).length; }, 0);
+	el('artPickAll').parentNode.hidden = n < 2;
+	el('artPickAll').checked = false;
+	el('artPickGrid').innerHTML = arts.map(function(a){
+		return '<button class="altart-item' + (a.id == key ? ' on' : '') + '" data-id="' + esc(a.id) + '"><img loading="lazy" src="' + esc(a.src) + '" alt="" onerror="this.style.opacity=.3"><span>' + esc(a.id) + '</span></button>';
+	}).join('');
+	openSheet('artSheet');
+}
+el('artPickGrid').addEventListener('click', function(e){
+	var it = e.target.closest('.altart-item'); if(!it || !artPick) return;
+	var id = it.dataset.id, c = artPick.c, key = artPick.key, all = el('artPickAll').checked, done = 0;
+	ZONES.forEach(function(z){
+		deck[z].forEach(function(en){
+			if(en.c[ID] != c[ID] || codeId(en) != key) return;
+			if(done && !all) return;
+			en.art = id == c[ID] ? null : id; done++;
+		});
+	});
+	if(done) deckChanged();
+	if(openStack.length) history.back();
+	toast('已更換卡圖' + (done > 1 ? '（' + done + ' 張）' : ''));
+});
+(function(){
+	var timer = null, fired = false;
+	function clear(){ clearTimeout(timer); timer = null; }
+	function start(img){ fired = false; clear(); timer = setTimeout(function(){ fired = true; var c = BYID[img.dataset.id]; if(c) openArtPick(c, img.dataset.key); }, 1000); }
+	el('dockBody').addEventListener('pointerdown', function(e){ var img = e.target.closest('.dcard img'); if(img && e.button !== 2) start(img); });
+	['pointerup','pointerleave','pointercancel','pointermove'].forEach(function(ev){ el('dockBody').addEventListener(ev, clear); });
+	el('dockBody').addEventListener('contextmenu', function(e){
+		var img = e.target.closest('.dcard img'); if(!img) return;
+		e.preventDefault(); clear(); fired = true; var c = BYID[img.dataset.id]; if(c) openArtPick(c, img.dataset.key);
+	});
+	el('dockBody').addEventListener('click', function(e){ if(fired && e.target.closest('.dcard img')){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+})();
+
+/* 詳情頁的加入／移除 */
+var detailArt = null, detailCard = null;
+function deckRowHtml(){ return '<div class="deckrow"><button class="btn" id="dkMinus">－</button><span id="dkInfo"></span><button class="btn primary" id="dkPlus">＋ 加入牌組</button></div>'; }
+function refreshDetailDeck(){
+	if(!detailCard || !el('dkInfo')) return;
+	var z = zoneOf(detailCard);
+	el('dkInfo').textContent = z ? '牌組內 ' + deckCopies(detailCard) + ' 張（' + ZLABEL[z] + ' ' + deck[z].length + '/' + ZMAX[z] + '）' : '此類卡不能加入牌組';
+}
+function wireDetailDeck(d){
+	detailCard = d; detailArt = null;
+	if(!el('dkPlus')) return;
+	el('dkPlus').onclick = function(){ var r = deckAdd(d, detailArt); if(r) toast(r); };
+	el('dkMinus').onclick = function(){ deckRemove(d); };
+	refreshDetailDeck();
+}
+
+window.__proto = {state: state, compute: compute, run: run, parseQuery: parseQuery, deck: deck, deckAdd: deckAdd, deckRemove: deckRemove, deckCode: deckCode, loadCode: loadCode, saveAs: saveAs, readNames: readNames};
 
 /* ===== 安裝 App / service worker ===== */
 var deferredPrompt = null;

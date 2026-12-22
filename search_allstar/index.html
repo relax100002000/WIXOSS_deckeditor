@@ -95,6 +95,38 @@ table.info tr.origin td .og{color:#5a5366;font-size:13px}
   <div class="body" id="detailBody"></div>
 </section>
 
+<!-- app.js 共用：組牌功能的元件在 ALLSTAR 版隱藏（ALLSTAR 組牌規則不同，尚未支援） -->
+<div hidden>
+<section class="sheet" id="artSheet">
+  <header><button class="iconbtn" data-close>✕</button><h2 id="artPickTitle"></h2></header>
+  <div class="body">
+    <label class="note artall" hidden><input type="checkbox" id="artPickAll"> 牌組內同一張卡全部換成所選卡圖</label>
+    <div class="altart-grid" id="artPickGrid"></div>
+  </div>
+</section>
+<section class="sheet" id="codeSheet">
+  <header><button class="iconbtn" data-close>✕</button><h2>Deck Code</h2></header>
+  <div class="body">
+    <textarea id="codeText" readonly style="width:100%;min-height:220px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);padding:8px"></textarea>
+    <button class="btn primary" id="codeCopy" style="width:100%;margin-top:8px">複製</button>
+    <div class="note">可貼到 index.html 的 Deck Code 視窗，或這裡的「匯入」。</div>
+  </div>
+</section>
+<div id="toast"></div>
+<div id="dock">
+  <div id="dockPanel">
+    <div class="dtools">
+      <select id="deckSel"></select>
+      <button class="btn" id="deckSave">儲存</button><button class="btn" id="deckSaveAs">另存</button>
+      <button class="btn" id="deckImport">匯入</button><button class="btn" id="deckCopy">匯出</button><button class="btn" id="deckClear">清空</button>
+    </div>
+    <div id="dockBody"></div>
+  </div>
+  <button id="dockBar"><span class="dname">🃏 <b id="dockName"></b></span><span id="dockCounts"></span><span id="dockArrow">▲</span></button>
+</div>
+
+</div>
+<style>.deckrow,.inDeck{display:none !important}body{padding-bottom:0 !important}</style>
 <script src="../js/card_info.js"></script>
 <script src="../js/card_info_allstar.js"></script>
 <script src="../js/allstar_restriction.js"></script>

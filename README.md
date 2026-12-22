@@ -2,6 +2,14 @@
    
 Author: ZZZ  
   
+20261222 v2.25  
+1.search/ 卡片搜尋頁新增組牌功能：畫面底部有可收合的牌組列，收起時只顯示牌組名稱與張數，點開後可看整副牌(ルリグ／ピース／アーツ／シグニ・スペル)  
+  牌組清單與 Deck Code 和 index.html 共用 localStorage(DeckNameList)，可直接載入 index.html 存的牌組，儲存／另存後 index.html 也看得到；編輯中的牌組會自動記住  
+  加卡規則與 index.html 相同(ルリグ10／ピース2／アーツ8／シグニ・スペル40、同名4張或依制限)，超過上限會提示  
+  牌組列展開時：點卡庫的卡＝加入牌組，長按1秒＝看詳細；收起時點卡＝看詳細；詳情頁也有「＋加入牌組」(可選異圖後加入)；縮圖右上角顯示牌組內張數  
+  長按1秒(電腦右鍵)牌組裡的卡圖＝更換卡圖，可選只換1張或全部同卡；「匯出」顯示 Deck Code 可複製，「匯入」貼上 Deck Code  
+2.search_allstar/ 與 search/ 共用 app.js：ALLSTAR 版隱藏組牌功能(ALLSTAR 組牌規則不同，尚未支援)  
+  
 20261222 v2.24  
 1.新增search_allstar/(WIXOSS ALLSTAR カード検索)：無印・キー・DIVA全部卡片的搜尋頁，可另外安裝成手機APP  
   卡片資料與index_allstar.html相同(card_info_allstar.js＋card_info.js)，排序、SP/PR重複卡刪除規則相同(search_allstar/allstar_data.js)  

@@ -117,3 +117,37 @@ table.info tr.ban th,table.info tr.ban td{background:#e53c3c;color:#fff}
 .tabs{flex:1;display:flex;gap:4px;min-width:0}
 .tabs a{text-decoration:none;color:var(--muted);font-weight:700;font-size:15px;padding:6px 10px;border-radius:999px;white-space:nowrap}
 .tabs a.on{color:var(--text);background:var(--accent-weak)}
+
+/* 組牌 */
+.deckrow{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.deckrow .btn{flex:0 0 auto;padding:8px 14px}
+.deckrow #dkInfo{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.card .imgwrap{position:relative}
+.inDeck{position:absolute;top:4px;right:4px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;box-shadow:var(--shadow)}
+body{padding-bottom:calc(env(safe-area-inset-bottom) + 46px)}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:40}
+#dockBar{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--border);background:var(--surface);box-shadow:0 -2px 10px rgba(30,10,60,.12);padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);cursor:pointer;font-size:13px}
+#dockBar .dname{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dockCounts{color:var(--muted);font-size:12px}
+#dockPanel{display:none;background:var(--bg);max-height:68vh;overflow:auto;border-top:1px solid var(--border);padding:10px 12px}
+#dockPanel.open{display:block}
+.dtools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.dtools select{flex:1 1 100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2)}
+.dtools .btn{flex:1;padding:6px 8px;font-size:12px}
+.dzone h4{margin:10px 0 6px;font-size:13px;color:var(--muted)}
+.dzone h4 span{font-weight:400}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+.dcard{position:relative;background:var(--surface);border-radius:6px;overflow:hidden}
+.dcard img{display:block;width:100%;aspect-ratio:63/88;object-fit:contain;background:var(--surface2)}
+.dcard .dbtn{display:flex}
+.dcard .dbtn button{flex:1;border:0;background:var(--surface2);padding:3px 0;font-size:14px;cursor:pointer}
+.dcard .dbtn button+button{border-left:1px solid var(--border)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+body.dockOpen{padding-bottom:72vh}
+
+.dcard img{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#artPickGrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.artall{display:block;margin:0 0 8px}
+.artall[hidden]{display:none}
+.card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
