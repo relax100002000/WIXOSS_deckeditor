@@ -2,6 +2,9 @@
    
 Author: ZZZ  
   
+20261222 v2.27  
+1.手機版：牌組列展開時縮小高度，不再擋住卡片庫  
+
 20261222 v2.26  
 1.ALLSTAR(無印・キー)卡圖比對：以遊々亭與WIXOSS Wiki(fandom)比對官網卡片庫，補上官網沒有收錄的卡圖共558張(js/same_name_extra.js)  
   シークレット／SC、特殊封入卡(野球BB・ビジネスマナーBM・カレンダーCL・グリーティングGC・CDジャケット・人狼JR・AS・WS・BE・TR・バリアブルV・WX15-Re)、  
