@@ -1037,3 +1037,28 @@ if('serviceWorker' in navigator) window.addEventListener('load', function(){ nav
 fromURL(); el('q').value = state.q; el('searchbox').classList.toggle('has', !!state.q);
 applyTheme(); applyLang(); run();
 })();
+
+/* ===== 卡片詳細：左右滑切換上一張／下一張（手機） ===== */
+(function(){
+	var body = document.getElementById('detailBody'); if(!body) return;
+	var sx = 0, sy = 0, st = 0, track = false;
+	function scrollsSideways(node){   // 從手指位置往上找：有可以左右捲動的區塊（例如異圖列）就交給它，不切換卡片
+		for(; node && node !== body; node = node.parentElement){
+			if(node.scrollWidth > node.clientWidth + 1){ var ox = getComputedStyle(node).overflowX; if(ox == 'auto' || ox == 'scroll') return true; }
+		}
+		return false;
+	}
+	body.addEventListener('touchstart', function(e){
+		track = e.touches.length == 1 && !e.target.closest('input, textarea, select') && !scrollsSideways(e.target);
+		if(!track) return;
+		sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+	}, {passive: true});
+	body.addEventListener('touchmove', function(e){ if(track && e.touches.length > 1) track = false; }, {passive: true});
+	body.addEventListener('touchend', function(e){
+		if(!track) return; track = false;
+		var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+		if(Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - st > 800) return;   // 要夠長、夠水平、夠快
+		var b = document.getElementById(dx < 0 ? 'nextCard' : 'prevCard');   // 往左滑＝下一張、往右滑＝上一張
+		if(b && !b.disabled) b.click();
+	}, {passive: true});
+})();

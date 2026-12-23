@@ -1,7 +1,7 @@
 /* WIXOSS ALLSTAR カード検索 service worker
  * 同網域檔案採「網路優先、離線時用快取」；卡圖（takaratomy 外連）交給瀏覽器快取，不經過這裡。
  * 程式本體與樣式共用 ../search/app.js、../search/style.css。 */
-var CACHE = 'wxsearch-allstar-v1';
+var CACHE = 'wxsearch-allstar-v2';
 var PRECACHE = [
   './', './index.html', './allstar_data.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   '../search/app.js', '../search/style.css',
