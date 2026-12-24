@@ -24,6 +24,7 @@
 	var hasAllstar = typeof cardDataAllstar !== 'undefined';
 	if(hasAllstar) cardData = cardDataAllstar.concat(cardData);   // 無印 → キー → DIVA
 
+	var droppedPrints = {};
 	/* ---- SP／PR 重複卡（與正常補充包／構築卡重複 → 刪 SP/PR；SP/PR 彼此重複只留一張，SP 優先） ---- */
 	(function(){
 		function isPromo(id){ return /^(PR-|SP)/.test(id); }
@@ -53,7 +54,7 @@
 			return 'LRIG|' + [c[5], c[6], c[7], c[9], nfkc(c[11]), nfkc(c[14]), cost, textKey(c)].join('|');
 		}
 		function promoKey(c){ return isLrig(c) ? lrigKey(c) : key(c); }
-		var regular = {};
+		var regular = {}, all = cardData;
 		cardData.forEach(function(c){ if(!isPromo(c[0])){ regular[key(c)] = 1; if(isLrig(c)) regular[lrigKey(c)] = 1; } });
 		cardData = cardData.filter(function(c){ return !isPromo(c[0]) || !regular[promoKey(c)]; });
 		var spKeys = {}, seen = {};
@@ -64,6 +65,15 @@
 			if(/^PR-/.test(c[0]) && spKeys[k]) return false;
 			if(seen[k]) return false;
 			seen[k] = 1; return true;
+		});
+		/* 被刪掉的 SP/PR 重複卡記到留下來的那張（搜尋頁勾「稀有度」時當作該卡的其他版本列出）：留下的卡號 → [[卡號, 卡圖, 稀有度], ...] */
+		var keptBy = {}, kept = {};
+		cardData.forEach(function(c){ kept[c[0]] = 1; if(!isPromo(c[0])){ if(!keptBy[key(c)]) keptBy[key(c)] = c[0]; if(isLrig(c) && !keptBy[lrigKey(c)]) keptBy[lrigKey(c)] = c[0]; } });
+		cardData.forEach(function(c){ if(isPromo(c[0]) && !keptBy[promoKey(c)]) keptBy[promoKey(c)] = c[0]; });
+		all.forEach(function(c){
+			if(kept[c[0]]) return;
+			var owner = keptBy[promoKey(c)];
+			if(owner) (droppedPrints[owner] = droppedPrints[owner] || []).push([c[0], c[1], c[3]]);
 		});
 	})();
 
@@ -153,6 +163,7 @@
 		sets: sets, setKey: setKey,
 		eraOf: function(id){ return eraOfId[id] || 'DIVA'; },
 		classParts: classParts, classOrder: classOrder,
-		restrictOf: restrictOf, extraRows: extraRows, strToImg: strToImg
+		restrictOf: restrictOf, extraRows: extraRows, strToImg: strToImg,
+		droppedPrints: droppedPrints
 	};
 })();

@@ -1103,3 +1103,40 @@ applyTheme(); applyLang(); run();
 		if(b && !b.disabled) b.click();
 	}, {passive: true});
 })();
+
+/* ===== 卡圖讀取失敗自動重試（手機快速捲動時，官網圖片偶爾會載入失敗） =====
+ * 只處理搜尋結果的卡圖與詳細頁大圖：失敗後隔 1.5／4／8 秒重試；仍失敗就等它下次捲回畫面時再試。 */
+(function(){
+	var DELAYS = [1500, 4000, 8000];
+	function target(img){ return img && img.tagName === 'IMG' && img.closest && (img.closest('#grid') || img.id === 'detailImg'); }
+	function withRetry(url, n){
+		if(/^data:/.test(url)) return url;
+		var base = url.replace(/([?&])_r=\d+(&|$)/, function(m, a, b){ return b ? a : ''; });
+		return base + (base.indexOf('?') == -1 ? '?' : '&') + '_r=' + n;
+	}
+	var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(en){
+		en.forEach(function(e){
+			if(!e.isIntersecting) return;
+			io.unobserve(e.target);
+			var img = e.target; img._retryN = 0;
+			img.setAttribute('src', withRetry(img._retryOrig || img.getAttribute('src'), Date.now() % 100000));
+		});
+	}, {rootMargin: '200px'}) : null;
+	document.addEventListener('error', function(e){
+		var img = e.target;
+		if(!target(img)) return;
+		var failed = img.getAttribute('src') || '';
+		setTimeout(function(){
+			if(!img.isConnected || (img.getAttribute('src') || '') !== failed) return;   // 已換成別的圖（例如縮圖改原圖、切換到下一張）就不管
+			var n = img._retryN || 0;
+			if(!img._retryOrig) img._retryOrig = failed;
+			if(n < DELAYS.length){
+				img._retryN = n + 1;
+				setTimeout(function(){
+					if(img.isConnected && (img.getAttribute('src') || '') === failed) img.setAttribute('src', withRetry(img._retryOrig, n + 1));
+				}, DELAYS[n]);
+			} else if(io){ io.observe(img); }
+		}, 0);
+	}, true);
+	document.addEventListener('load', function(e){ var img = e.target; if(target(img)){ img._retryN = 0; img._retryOrig = null; } }, true);
+})();
