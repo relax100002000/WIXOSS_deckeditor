@@ -2,6 +2,9 @@
    
 Author: ZZZ  
   
+20261224 v2.65
+1. search/：修正主版 Search 更新時會誤刪 ALLSTAR 版（search_allstar/）的離線快取
+
 20261224 v2.64
 1. search/、search_allstar/：卡圖讀取失敗時自動重試（隔 1.5／4／8 秒，仍失敗則捲回畫面時再試），修正手機快速滑動時部分卡圖讀不出來；ALLSTAR 版稀有度篩選補上被刪除的 SP／PR 版本
 
