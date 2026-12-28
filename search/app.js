@@ -379,7 +379,10 @@ function renderActive(){
 	el('activeChips').innerHTML = html;
 	var b = el('filterBadge'); b.hidden = !n; b.textContent = n;
 }
-function banCls(c){ var v = c[BAN]; if(v === '' || v == null) return ''; return parseInt(v, 10) === 0 ? ' banned' : ' banned2'; }
+function banCls(c){
+	if(CFG && CFG.restrictOf){ var r = CFG.restrictOf(c); return r == '使用禁止' ? ' banned' : (r == '同時使用制限' ? ' banned2' : ''); }   // ALLSTAR：繭の部屋
+	var v = c[BAN]; if(v === '' || v == null) return ''; return parseInt(v, 10) === 0 ? ' banned' : ' banned2';
+}
 function cardTile(x, i){
 	var c = x.c, price = state.sort == 'price' && x.price != null ? '<div class="price">' + x.price.toLocaleString('ja-JP') + ' 円</div>' : '';
 	var dn = deckCopies(c);
