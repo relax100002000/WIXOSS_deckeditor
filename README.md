@@ -2,6 +2,16 @@
    
 Author: ZZZ  
   
+20261228 v2.75
+1. battle.html：新增 CPU 對手（js/battle_ai.js，規則式 AI）。對戰設定勾「P2 を CPU に」（P1 也可以，兩邊都勾就是 CPU 對 CPU 觀戰），可選速度。CPU 會自己マリガン、エナチャージ、グロウ、出シグニ、用スペル／アーツ／【起】、アタック，效果裡的選擇與【ガード】、ライフバースト也自動判斷；防守方是玩家時，CPU 會在「防御アーツ」步驟等玩家按「次へ」
+2. 牌組專屬策略：《夢限》——-Q- 一上場就先用エクスチェンジ・エンハンス放【リミットアッパー】；倒數到下次グロウフェイズ會翻成 -A- 時，該回合（含對手回合）把アーツ與エナ用光
+3. test_battle/ai_match.js：CPU 對 CPU 自動對打統計勝率（node ai_match.js 局數 牌組A 牌組B|ALL；牌組可用構築済み名稱或 decks/*.txt），decks/yumegen.txt 為夢限牌組
+4. battle_sw.js 快取加入 js/battle_ai.js（wxbattle-v10）
+
+20261228 v2.74
+1. battle.html：《夢限 -Q-》判斷「リミット9以上」時一併計入【リミットアッパー】的+2（場上只有1體Lv3以上ルリグ時），test_battle/h20.js 補上 -Q-／-A- 測試
+2. battle.html：新增「💾 ログ保存」按鈕，把整場對戰紀錄存成 .txt（完整保留，不受畫面 400 行上限影響；使用「もどす」時會標記取消的位置）
+
 20261228 v2.73
 1. search/、search_allstar/：拿掉卡價顯示（價格篩選、價格排序、詳細頁價格欄），Search 不再載入 price_info.js
 

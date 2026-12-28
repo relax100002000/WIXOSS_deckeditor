@@ -48,6 +48,9 @@ T('073 マリトッツォ：エナに置かれたら+2000', `T.base(); var u=${S
 T('079 ヘイケ：下にカードのあるシグニ－15000', `T.base(); var u=${SG(79,0)}; T.ener(0,"WX24-D5-11",2); var o=T.put(1,T.V2,"signi",0); T.setPow(o,20000); T.under(o,T.V1); T.q=[]; await T.ac(u,0); return power(o);`, r=>r===5000);
 T('082 フルフル：トラッシュ15枚以上で+3000', `T.base(); var u=${SG(82,0)}; var a=power(u); for (var i=0;i<15;i++) T.put(0,T.V1,"trash"); return [a, power(u)];`, r=>r[0]===12000&&r[1]===15000);
 T('083 ダークネス・セブン：－2000', `T.base(); var o=T.put(1,T.V2,"signi",0); var u=T.put(0,"${D(83)}","hand"); T.q=[]; await T.us(u); return power(o);`, r=>r===8000);
+T('010A 夢限 -Q-：グロウ開始時リミット+1、9未満なら裏返らない', `T.base("WHITE ALT HOPE","BLACK ALT DESIRE","WXDi-P11-010A"); var q=center(0); C(q).limAdd=2; await T.au(q,0); return [C(q).id, C(q).limAdd];`, r=>r[0]==="WXDi-P11-010A"&&r[1]===3);
+T('010A 夢限 -Q-：リミット9で -A- に（手札等をデッキへ、5枚引きエナ5）', `T.base("WHITE ALT HOPE","BLACK ALT DESIRE","WXDi-P11-010A"); var q=center(0); C(q).limAdd=3; T.hand(0,"WX24-D1-12",3); await T.au(q,0); return [C(q).id, S.P[0].hand.length, S.P[0].ener.length, S.P[0].trash.length];`, r=>r[0]==="WXDi-P11-010B"&&r[1]===5&&r[2]===5&&r[3]===0);
+T('010A 夢限 -Q-：【リミットアッパー】の+2も含めて9以上なら -A-', `T.base("WHITE ALT HOPE","BLACK ALT DESIRE","WXDi-P11-010A"); var q=center(0); C(q).limAdd=1; S.P[0].limitUpper=true; await T.au(q,0); return C(q).id;`, r=>r==="WXDi-P11-010B");
 T('TK02 フルムーン：相手ターン他のシグニに【シャドウ】', `T.base(); ${'T.put(0,"'+TK(2)+'","signi",0)'}; var v=T.put(0,T.V2,"signi",1); S.tp=1; var o=T.put(1,T.V2,"signi",0); return canTarget(o,v);`, r=>r===false);
 T('TK03 メリゴラン：アタック時エナから1枚手札', `T.base(); var u=T.put(0,"${TK(3)}","signi",0); var e=T.put(0,T.V2,"ener"); T.q=[]; await T.au(u,0,{u:u,p:0}); return T.zone(e);`, r=>r==="hand");
 (async () => {

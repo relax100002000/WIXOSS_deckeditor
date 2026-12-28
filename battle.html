@@ -277,6 +277,11 @@ img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;lef
 		<textarea id="sCode0" class="codein" placeholder="デッキエディタの Deck Code（ldeck / pdeck / adeck / sdeck）"></textarea>
 		<div class="pl"><span class="ptag p1">P2</span><select id="sDeck1"></select></div>
 		<textarea id="sCode1" class="codein" placeholder="デッキエディタの Deck Code（ldeck / pdeck / adeck / sdeck）"></textarea>
+		<div class="opt"><b>CPU</b>
+			<label><input type="checkbox" id="sCpu0"> P1 を CPU に</label>
+			<label><input type="checkbox" id="sCpu1"> P2 を CPU に</label>
+			<select id="sCpuSpd" style="margin-left:6px"><option value="900">ゆっくり</option><option value="450" selected>ふつう</option><option value="150">はやい</option></select>
+		</div>
 		<div class="opt"><b>先攻</b>
 			<label><input type="radio" name="sFirst" value="r" checked> ランダム</label>
 			<label><input type="radio" name="sFirst" value="0"> P1</label>
@@ -343,6 +348,7 @@ img.exifrot{position:absolute;width:71.4286%!important;height:140%!important;lef
 		<button class="btn" id="viewBtn" onclick="toggleView()">⇅ P1</button>
 		<button class="btn" onclick="undo()" title="Ctrl+Z">↶<span class="wide"> もどす</span></button>
 		<button class="btn phoneonly" onclick="toggleLog()">ログ</button>
+		<button class="btn" onclick="exportLog()" title="対戦ログをテキストで保存">💾<span class="wide"> ログ保存</span></button>
 		<label id="optHideL" style="font-size:12px"><input type="checkbox" id="optHide" onchange="S.hideOpp=this.checked;render()"><span class="wide"> 相手の手札を</span>ふせる</label>
 		<button class="btn" onclick="showRulesModal()">？</button>
 	</div>
@@ -550,6 +556,7 @@ function fillSetup(){
 		sel.onchange();
 	});
 	document.getElementById("sErr").textContent = "";
+	try { var cs = JSON.parse(localStorage.getItem("WXB_CPU") || "null"); if (cs) { document.getElementById("sCpu0").checked = !!cs.c[0]; document.getElementById("sCpu1").checked = !!cs.c[1]; document.getElementById("sCpuSpd").value = String(cs.d); } } catch(e) {}
 }
 function startFromSetup(){
 	var dk = [0, 1].map(function(p){ var v = document.getElementById("sDeck" + p).value; return deckByValue(v === "C|" ? "C|" + p : v); });
@@ -559,7 +566,9 @@ function startFromSetup(){
 	if (probs.length && !confirm("デッキに問題があります：\n" + probs.join("\n") + "\n\nこのまま対戦しますか？")) return;
 	[0, 1].forEach(function(p){ var v = document.getElementById("sDeck" + p).value; if (v !== "C|") try { localStorage.setItem("WXB_DECK" + p, v); } catch(e) {} });
 	var f = document.querySelector('input[name="sFirst"]:checked').value;
-	newGame(dk, f === "r" ? (Math.random() < 0.5 ? 0 : 1) : +f, document.getElementById("sHide").checked, document.getElementById("sMull").checked);
+	CPU = [document.getElementById("sCpu0").checked, document.getElementById("sCpu1").checked]; AI.delay = +document.getElementById("sCpuSpd").value || 450; AI.stepN = 0;
+	try { localStorage.setItem("WXB_CPU", JSON.stringify({c: CPU, d: AI.delay})); } catch(e) {}
+	newGame(dk, f === "r" ? (Math.random() < 0.5 ? 0 : 1) : +f, document.getElementById("sHide").checked || cpuOn(), document.getElementById("sMull").checked);
 }
 
 /* =====================================================================
@@ -581,8 +590,30 @@ function shuffleArr(a){ for (var i = a.length - 1; i > 0; i--) { var j = Math.fl
 function snap(){ if (netOn()) { if (NET.snapFlag) return; NET.snapFlag = true; } UNDO.push(JSON.stringify(S)); if (UNDO.length > 120) UNDO.shift(); }
 function undo(){ if (FXBUSY) return toast("効果の処理中はもどせません"); if (netOn()) return netUndoReq(); if (!UNDO.length) return toast("もどせる操作がありません"); S = JSON.parse(UNDO.pop()); UI.sel = null; closeModal(); render(); }
 function log(m, p){
-	S.log.push({m: m, p: p == null ? -1 : p});
+	S.logN = (S.logN || 0) + 1;
+	S.log.push({m: m, p: p == null ? -1 : p, i: S.logN});
 	if (S.log.length > 400) S.log.shift();
+}
+/* ---- 対戦ログの全記録（S.log は400行まで・もどすで巻き戻るため、画面更新時に別途蓄積）---- */
+var LOGALL = [], LOGLAST = 0;
+function syncLogAll(){
+	if (!S || !S.log) return;
+	var last = S.log.length ? (S.log[S.log.length - 1].i || 0) : 0;
+	if (last < LOGLAST) { LOGALL.push({m: "↶ もどす（ここまでの操作を取り消し）", p: -2}); LOGLAST = last; }
+	S.log.forEach(function(l){ if (l.i && l.i > LOGLAST) { LOGALL.push({m: l.m, p: l.p, t: S.turn}); LOGLAST = l.i; } });
+}
+function exportLog(){
+	syncLogAll();
+	var src = LOGALL.length ? LOGALL : S.log;
+	var pad = function(n){ return (n < 10 ? "0" : "") + n; }, d = new Date();
+	var head = ["WIXOSS BATTLE 対戦ログ", "日時：" + d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()),
+		PN[0] + "：" + (S.P[0].name || ""), PN[1] + "：" + (S.P[1].name || ""), "先攻：" + PN[S.first], (S.winner != null ? "勝者：" + PN[S.winner] : "（対戦中・ターン " + S.turn + "）"), ""];
+	var body = src.map(function(l){ return l.m; });
+	var txt = head.concat(body).join("\r\n");
+	var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + txt], {type: "text/plain;charset=utf-8"}));
+	a.download = "WIXOSS_battle_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
+	document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+	toast("ログを保存しました（" + body.length + " 行）");
 }
 function opp(p){ return 1 - p; }
 function center(p){ var s = S.P[p].lrig[1]; return s.length ? s[s.length - 1] : null; }
@@ -748,7 +779,7 @@ function fieldLvSum(p, exceptSlot){
 function newGame(decks, first, hide, mull){
 	S = {v: 1, seq: 1, cards: {}, P: [blankPlayer(decks[0].name), blankPlayer(decks[1].name)], turn: 0, tp: first, first: first, phase: "SETUP",
 		winner: null, hideOpp: hide, pending: null, flags: {enerDone: false, grew: false, assistGrew: {}, attacked: {}, lrigAttacked: false}, log: []};
-	UNDO = []; UI.sel = null; UI.viewAs = null; FXBUSY = false; MANUAL_WAIT = null;
+	UNDO = []; UI.sel = null; UI.viewAs = null; FXBUSY = false; MANUAL_WAIT = null; LOGALL = []; LOGLAST = 0;
 	decks.forEach(function(d, p){
 		var dd = parseDeckCode(d.code), P = S.P[p];
 		dd.l.concat(dd.a, dd.p).forEach(function(id){ var u = mk(id, p); C(u).up = false; P.ldeck.push(u); });
@@ -1420,6 +1451,7 @@ function payCost(p, cost, title, onPaid, onManual, afterFx){
 function openPendingModal(){
 	var pd = S.pending; if (!pd || pd.type === "fx" || pd.type === "resolve") return;
 	if (netOn() && pd.p !== NET.me) return;
+	if (typeof isCpu === "function" && isCpu(pd.p)) { AI.kick(); return; }
 	NET.pendKey = JSON.stringify(pd);
 	var P = S.P[pd.p];
 	if (pd.type === "mull") {
@@ -1536,6 +1568,7 @@ function setLayout(tall){
 // 行動するプレイヤーが変わったら自動で通常に戻る。
 function viewSeat(){
 	if (netOn()) return NET.me;
+	if (typeof cpuOn === "function" && cpuOn()) return isCpu(0) ? (isCpu(1) ? 0 : 1) : 0;
 	var a = actor();
 	if (UI.viewAs != null) { if (a === UI.viewBase) return UI.viewAs; UI.viewAs = null; }
 	return a;
@@ -1577,6 +1610,7 @@ function cardHtml(u, x, y, opts){
 }
 function render(){
 	if (!S) return;
+	if (typeof AI !== "undefined") AI.kick();
 	netAfterRender();
 	var me = viewSeat(), html = ""; renderViewBtn(); netBadge();
 	[opp(me), me].forEach(function(p){
@@ -1649,6 +1683,7 @@ function render(){
 	document.getElementById("turnInfo").innerHTML = S.turn ? 'ターン ' + S.turn + '　<span class="ptag p' + S.tp + '">' + PN[S.tp] + '</span> のターン' : '準備中';
 	renderActBar();
 	var lg = document.getElementById("log");
+	syncLogAll();
 	lg.innerHTML = S.log.map(function(l){ return '<div class="' + (l.p === -2 ? "sys" : l.p >= 0 ? "l" + l.p : "") + '">' + esc(l.m) + '</div>'; }).join("");
 	lg.scrollTop = lg.scrollHeight;
 	var wb = document.getElementById("winBox");
@@ -1658,7 +1693,7 @@ function render(){
 function coin(p, d){ snap(); S.P[p].coins = Math.max(0, S.P[p].coins + d); log(PN[p] + "：コイン " + (d > 0 ? "+" : "") + d + "（" + S.P[p].coins + "）", p); render(); }
 
 /* ---- which cards / zones are actionable ---- */
-function freeToAct(){ return S && S.winner == null && (!S.pending || S.pending.type === "resolve") && !(netOn() && actor() !== NET.me); }
+function freeToAct(){ return S && S.winner == null && (!S.pending || S.pending.type === "resolve") && !(netOn() && actor() !== NET.me) && !(typeof isCpu === "function" && isCpu(actor())); }
 function isAct(u){
 	if (!freeToAct() || (S.pending && S.pending.type === "resolve")) return false;
 	var L = locate(u), p = S.tp; if (!L) return false;
@@ -1683,6 +1718,7 @@ function ldeckUsable(p){
 function ldeckAction(p, u){
 	var r = CR(u);
 	if (netOn() && p !== NET.me) return null;
+	if (typeof isCpu === "function" && isCpu(p)) return null;
 	if (S.pending && S.pending.type !== "resolve") return null;
 	if (S.pending) return null;
 	if (resonaN(u) && S.phase === "MAIN" && p === S.tp) return {label: "レゾナを出す", fn: function(){ runAct(p, async function(){ await playResona(p, u); }); }};
@@ -1725,6 +1761,10 @@ function renderActBar(){
 			case "LRIG": hTxt = tag + "センタールリグをクリックでアタック。"; b.push(btn("ターン終了", "nextPhase()", "end")); break;
 		}
 		if (["ENER", "GROW", "MAIN", "ARTS1", "ARTS2", "SIGNI"].indexOf(S.phase) >= 0 && S.phase !== "ARTS2") b.push(btn("ターン終了", "skipToEnd()", "end"));
+	}
+	if (typeof isCpu === "function" && S.winner == null && isCpu(actor())) {
+		hTxt = '<span class="ptag p' + actor() + '">' + PN[actor()] + '</span> CPU が考えています…';
+		b = [];
 	}
 	if (netOn() && S.winner == null && actor() !== NET.me) {
 		hTxt = '<span class="ptag p' + actor() + '">' + PN[actor()] + '</span> ' + (S.pending && S.pending.type !== "resolve" ? "の判断待ち" : "の操作を待っています") + '（割り込みは右クリックで手動処理）';
@@ -2494,6 +2534,7 @@ function ask(p, spec){
 }
 function localAsk(p, spec, res, remote){
 	if (typeof window.__autoAsk === "function") { var av = window.__autoAsk(p, spec); if (av !== undefined) { setTimeout(function(){ res(av); }, 0); return; } }
+	if (!remote && typeof isCpu === "function" && isCpu(p)) { var cv = AI.answer(p, spec); setTimeout(function(){ res(cv); }, 0); return; }
 	var keep = S.pending, done = false;
 	if (!remote && S.pending && S.pending.type === "fx") { S.pending = {type: "fx", p: p}; render(); }
 	var fin = function(v){ if (done) return; done = true; closeModal(); if (!remote && keep && S.pending && S.pending.type === "fx") S.pending = keep; if (!remote) render(); res(v); };
@@ -7251,6 +7292,9 @@ FX["ミュウ=ブロッサム"] = {
 FX["夢限 -Q-"] = {
 	auto: [{ev: "growStart", label: "グロウフェイズ開始時", cond: mine, fn: async function(c){
 		var me = c.self; C(me).limAdd = (C(me).limAdd || 0) + 1; var lim = (parseInt(CR(me)[LIMIT], 10) || 0) + C(me).limAdd;
+		(C(me).limTmp || []).forEach(function(e){ if (S.turn < e.turn || (S.turn === e.turn && PH.indexOf(S.phase) <= PH.indexOf(e.ph))) lim += e.v; });
+		// 【リミットアッパー】の+2もこのルリグのリミットに含む（場のルリグ1体・Lv3以上）
+		if (S.P[c.p].limitUpper && S.P[c.p].lrig.filter(function(st){ return st.length; }).length === 1 && centerLv(c.p) >= 3) lim += 2;
 		log("《夢限 -Q-》のリミット+1（" + lim + "）", c.p); if (lim < 9) return;
 		var P = S.P[c.p]; P.hand.concat(P.ener, P.trash).forEach(function(u){ moveTo(u, {p: c.p, zone: "deck"}); }); shuffleArr(P.deck);
 		var rm = P.ldeck.slice(); P.lrig.forEach(function(st){ st.forEach(function(u){ if (u !== me) rm.push(u); }); }); P.signi.forEach(function(st){ rm = rm.concat(st); });
@@ -11990,7 +12034,7 @@ function netStart(){
 	[me, op].forEach(function(d, p){ var m = deckProblems(parseDeckCode(d.code)); if (m.length) probs.push("P" + (p + 1) + "「" + d.name + "」：" + m.join("、")); });
 	if (probs.length && !confirm("デッキに問題があります：\n" + probs.join("\n") + "\n\nこのまま対戦しますか？")) return;
 	var f = document.querySelector('input[name="oFirst"]:checked').value;
-	NET.inGame = true; NET.last = null; NET.snapFlag = false; NET.sendReset = true; NET.pendKey = null;
+	CPU = [false, false]; NET.inGame = true; NET.last = null; NET.snapFlag = false; NET.sendReset = true; NET.pendKey = null;
 	newGame([me, op], f === "r" ? (Math.random() < 0.5 ? 0 : 1) : +f, true, document.getElementById("oMull").checked);
 	render();
 }
@@ -12076,5 +12120,6 @@ function netUndoReq(){
 function netAsk(text, cb){ NET.ask = cb; document.getElementById("netAskT").textContent = text; document.getElementById("netAsk").style.display = "block"; }
 function netAskAns(ok){ document.getElementById("netAsk").style.display = "none"; var cb = NET.ask; NET.ask = null; if (cb) cb(ok); }
 </script>
+<script src="js/battle_ai.js"></script>
 </body>
 </html>
