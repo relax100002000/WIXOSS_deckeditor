@@ -100,6 +100,7 @@ table.info{width:100%;border-collapse:collapse;background:#fff;color:#1d1a22;bor
 table.info td,table.info th{border-bottom:1px solid #e3dfe8;padding:7px 10px;vertical-align:top;text-align:left;line-height:1.55}
 table.info th{width:96px;background:#f6f3fa;font-weight:600;color:#5a5366;white-space:nowrap}
 table.info a{color:#6a2fd6}
+table.info .btn{background:#f6f3fa;color:#1d1a22;border-color:#d9d3e2}   /* 資料表固定是淺色底：表內按鈕也用淺色，黑暗模式才看得到字 */
 table.info .icon_img{height:1.25em;vertical-align:-.25em}
 table.info tr.ban th,table.info tr.ban td{background:#e53c3c;color:#fff}
 .priokeBackground{background:#FFE3F1}
