@@ -73,14 +73,12 @@ var FACETS = [
 	{key:'lrig', label:'ルリグ', values: ordered(META.lrigs, allValues('lrig')), scroll:true, show:function(){ return typeAllows(['ルリグ','アシストルリグ']); }, ctx:'ルリグ・アシスト'},
 	{key:'story', label:'ストーリー', values:['無印','ディソナ']},
 	{key:'team', label:'チーム', values:['チーム','非チーム'], labelHtml:{'チーム':'<img src="../img/icon_txt_team.png" alt="チーム">','非チーム':'<img src="../img/no_icon_txt_team.png" alt="非チーム">'}},
-	{key:'set', label:'商品', values: ordered(META.sets.map(function(s){ return s[0]; }), allValues('set')), scroll:true, labelOf:function(v){ return esc(v) + (SET_NAME[v] ? ' <small>' + esc(SET_NAME[v]) + '</small>' : ''); }},
-	{key:'price', label:'價格 (yuyu-tei, 円)', range:true}
-];
-if(CFG){   // ALLSTAR：加「世代」「繭の部屋」、キー卡、レベル5；沒有卡價
+	{key:'set', label:'商品', values: ordered(META.sets.map(function(s){ return s[0]; }), allValues('set')), scroll:true, labelOf:function(v){ return esc(v) + (SET_NAME[v] ? ' <small>' + esc(SET_NAME[v]) + '</small>' : ''); }}
+];   // 卡價不顯示（2026-12-28 拿掉）
+if(CFG){   // ALLSTAR：加「世代」「繭の部屋」、キー卡、レベル5
 	facet('type').values = ['ルリグ','アシストルリグ','ピース','アーツ','キー','シグニ','スペル'];
 	facet('level').values = ['0','1','2','3','4','5'];
 	if(CFG.classOrder) facet('class').values = CFG.classOrder(META.classes, allValues('class'));
-	FACETS = FACETS.filter(function(f){ return f.key != 'price'; });
 	facet('story').labelOf = facet('story').chipText = function(v){ return v == '無印' ? '非ディソナ' : esc(v); };   // 避免和「世代：無印」混淆
 	FACETS.splice(1, 0, {key:'era', label:'世代', values:['無印','キー','DIVA']});
 	FACETS.push({key:'restrict', label:'繭の部屋（使用制限）', values:['使用禁止','同時使用制限','制限なし']});
@@ -345,7 +343,7 @@ function renderFacets(){
 		'<b>顏色</b> <code>c</code>：w白 r赤 u青 g緑 b黒 c無（也可打 <code>c:赤青</code>）<br>' +
 		'　<code>c:r</code> 含赤　<code>c=r</code> 剛好赤　<code>c=ur</code> 剛好青赤　<code>c<=ur</code> 青赤以內　<code>c!=r</code><br>' +
 		'<b>時機</b> <code>tm</code>：main／atk／cut，運算子同顏色，例 <code>tm=main</code> 只能主要階段<br>' +
-		'<b>數值</b> <code>lv</code> <code>pow</code> <code>lim</code> <code>price</code>：<code>= > >= < <=</code>，例 <code>pow>=12000</code> <code>price<=300</code><br>' +
+		'<b>數值</b> <code>lv</code> <code>pow</code> <code>lim</code>：<code>= > >= < <=</code>，例 <code>pow>=12000</code><br>' +
 		'<code>t:シグニ</code> <code>t:天使</code> 種類／タイプ　<code>s:WX26-P2</code> 商品　<code>l:タマ</code> ルリグ<br>' +
 		'<code>is:multi</code> <code>is:mono</code> <code>has:lb</code> <code>is:team</code> <code>is:dissona</code> <code>has:origin</code>（前面加 <code>-</code> 為否定）<br><b>語源</b> <code>語源:克蘇魯</code>（一般關鍵字也會搜語源）</details></div>';
 	FACETS.forEach(function(f){
@@ -679,7 +677,6 @@ function infoTable(d){
 	r("カード名", '<a href="https://www.takaratomy.co.jp/products/wixoss/card_list.php?card=card_detail&card_no=' + d[ID] + '" target="_blank" rel="noopener">' + d[NAME] + '</a>');
 	var og = originOf(d);
 	if(og) rows.push('<tr class="origin"><th>語源</th><td><b>' + esc(og[0]) + '</b>' + (og[1] ? '<br><span class="og">' + esc(og[1]) + '</span>' : '') + '</td></tr>');
-	if(!CFG) r("価格 (yuyu-tei)", priceCell(d[ID]));
 	r("カード種類", T);
 	if(CFG && CFG.extraRows) rows.push(CFG.extraRows(d));
 	if(isPiece(T)){

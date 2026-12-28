@@ -2,6 +2,9 @@
    
 Author: ZZZ  
   
+20261228 v2.73
+1. search/、search_allstar/：拿掉卡價顯示（價格篩選、價格排序、詳細頁價格欄），Search 不再載入 price_info.js
+
 20261228 v2.72
 1. search_allstar/：禁限卡外框改依繭の部屋判斷（使用禁止＝紅色實線、同時使用制限＝橘色虛線），修正 ALLSTAR 禁止卡（如《大器晩成》）沒有紅框
 
