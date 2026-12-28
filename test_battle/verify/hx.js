@@ -1,0 +1,10 @@
+T.au = async function(u, i, d){ await T.run(C(u).owner, async function(){ await fxDef(u).auto[i].fn(ctxFor(u), d || {}); }); await new Promise(function(r){ setTimeout(r, 30); }); await T.wait(); };
+T.en = async function(u){ await T.enter(u); await new Promise(function(r){ setTimeout(r, 30); }); await T.wait(); };
+T.ac = async function(u, i){ await T.act(u, i); await new Promise(function(r){ setTimeout(r, 40); }); await T.wait(); };
+T.us = async function(u){ await T.run(C(u).owner, async function(){ await fxDef(u).use(ctxFor(u)); }); await new Promise(function(r){ setTimeout(r, 30); }); await T.wait(); };
+T.fid = function(f){ var r = cardData.find(f); return r && r[0]; };
+T.setPow = function(u, v){ FXL.pow(u, v - power(u), C(u).owner); };
+T.under = function(host, id){ var L = locate(host); var x = mk(id, L.p); var st = L.zone === "lrig" ? S.P[L.p].lrig[L.slot] : S.P[L.p].signi[L.slot]; st.unshift(x); C(x).up = true; return x; };
+T.V2 = "WXDi-D01-019"; T.V1 = "WXDi-D01-018";
+T.base = function(a, b, l0, l1){ T.start(a || "WHITE ALT HOPE", b || "BLACK ALT DESIRE"); T.lrig(0, l0 || "WX24-D1-04"); T.lrig(1, l1 || "WX24-D5-04"); };
+T.auc = async function(u, i, d){ var a = fxDef(u).auto[i]; if (a.cond && !a.cond(ctxFor(u), d || {})) return false; await T.au(u, i, d); return true; };
