@@ -2,6 +2,9 @@
    
 Author: ZZZ  
   
+20261228 v2.71
+1. 主組牌器（含手機版、ALLSTAR 版）的卡片庫與牌組加上禁限卡外框（禁止＝紅色實線、制限＝橘色虛線；ALLSTAR 依繭の部屋：使用禁止＝紅、同時使用制限＝橘）；search/ 外框樣式統一
+
 20261224 v2.65
 1. search/：修正主版 Search 更新時會誤刪 ALLSTAR 版（search_allstar/）的離線快取
 
