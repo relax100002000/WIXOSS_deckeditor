@@ -1126,6 +1126,7 @@ applyTheme(); applyLang(); run();
 		var img = e.target;
 		if(!target(img)) return;
 		var failed = img.getAttribute('src') || '';
+		if(!failed) return;   // 取消讀取（src 被拿掉）不算失敗
 		setTimeout(function(){
 			if(!img.isConnected || (img.getAttribute('src') || '') !== failed) return;   // 已換成別的圖（例如縮圖改原圖、切換到下一張）就不管
 			var n = img._retryN || 0;
@@ -1139,4 +1140,41 @@ applyTheme(); applyLang(); run();
 		}, 0);
 	}, true);
 	document.addEventListener('load', function(e){ var img = e.target; if(target(img)){ img._retryN = 0; img._retryOrig = null; } }, true);
+})();
+
+/* ===== 卡圖依捲動位置優先讀取 =====
+ * 搜尋結果的卡圖先不給 src，進入畫面（上下各預留 300px）才開始讀；
+ * 快速捲過、還沒讀完就離開畫面的卡圖會取消讀取，讓頻寬留給目前看得到的卡。 */
+(function(){
+	var grid = document.getElementById('grid');
+	if(!grid || !('IntersectionObserver' in window) || !('MutationObserver' in window)) return;
+	var io = new IntersectionObserver(function(entries){
+		entries.forEach(function(e){
+			var img = e.target, want = img.getAttribute('data-src');
+			if(e.isIntersecting){
+				if(want){ img.setAttribute('src', want); img.removeAttribute('data-src'); }
+			} else if(!img.complete && img.getAttribute('src')){   // 還沒讀完就捲走：取消，回到畫面時再讀
+				img.setAttribute('data-src', img.getAttribute('src'));
+				img.removeAttribute('src');
+			}
+		});
+	}, {rootMargin: '300px 0px'});
+	function adopt(img){
+		if(img.__vis) return; img.__vis = true;
+		var s = img.getAttribute('src');
+		if(s){ img.setAttribute('data-src', s); img.removeAttribute('src'); }
+		io.observe(img);
+	}
+	function scan(node){
+		if(node.nodeType != 1) return;
+		if(node.tagName == 'IMG') adopt(node);
+		else node.querySelectorAll('img').forEach(adopt);
+	}
+	scan(grid);
+	new MutationObserver(function(ms){
+		ms.forEach(function(m){
+			m.addedNodes.forEach(scan);
+			m.removedNodes.forEach(function(n){ if(n.nodeType == 1) (n.tagName == 'IMG' ? [n] : n.querySelectorAll('img')).forEach(function(i){ io.unobserve(i); }); });
+		});
+	}).observe(grid, {childList: true, subtree: true});
 })();
