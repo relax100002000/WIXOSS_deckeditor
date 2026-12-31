@@ -2,6 +2,9 @@
    
 Author: ZZZ  
   
+20261231 v2.80
+1. index.html：取消手機開啟時「建議轉到手機版」的確認視窗（手機版 index_mobile.html 仍可直接開啟）
+
 20261231 v2.79
 1. search/：牌組面板新增「刪除」按鈕，可刪除已儲存的牌組（與 deckeditor 主頁共用）
 
