@@ -1,4 +1,4 @@
-==== 2026/12/22 ¶g¤G  2:00:03.05 ==== 
+==== 2026/12/31 ¶g¥|  2:00:01.54 ==== 
 [1/3] Running scraper...   
 Card base: 7425 ids (+4015 same-name art ids)
 [card-base] 7425 card IDs from card_info.js
@@ -113,9 +113,9 @@ Wrote browser bundle to D:\github\WIXOSS_deckeditor\js\price_info.js
 [2/3] Staging changes... 
 warning: in the working copy of 'js/price_info.js', LF will be replaced by CRLF the next time Git touches it
 warning: in the working copy of 'price_info.json', LF will be replaced by CRLF the next time Git touches it
-[3/3] Committing and pushing (updated=2026-12-21T18:02:23.794Z)... 
-[main 76edeb7] chore: update card prices (2026-12-21T18:02:23.794Z)
- 2 files changed, 77 insertions(+), 77 deletions(-)
+[3/3] Committing and pushing (updated=2026-12-30T18:02:17.794Z)... 
+[main d82c567] chore: update card prices (2026-12-30T18:02:17.794Z)
+ 2 files changed, 18 insertions(+), 18 deletions(-)
 To https://github.com/relax100002000/WIXOSS_deckeditor.git
-   711c1e9..76edeb7  main -> main
-[OK] Prices updated and pushed for 2026-12-21T18:02:23.794Z. 
+   029dbf5..d82c567  main -> main
+[OK] Prices updated and pushed for 2026-12-30T18:02:17.794Z. 
